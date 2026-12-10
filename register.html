@@ -9,18 +9,36 @@
     <style>
         :root { --primary: #005daa; --gold: #f7a81b; --bg: #f4f6f9; --card: #ffffff; --text: #222222; }
         * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+        body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); padding-bottom: 85px; }
         .header { background: linear-gradient(135deg, var(--primary), #003b70); color: #fff; padding: 20px; border-radius: 14px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,93,170,0.2); }
         .header h1 { margin: 0 0 6px; font-size: 20px; display: flex; align-items: center; gap: 8px; }
-        .header p { margin: 0; font-size: 13px; opacity: 0.9; }
+        .header p { margin: 0; font-size: 13px; opacity: 0.9; line-height: 1.4; }
         .card { background: var(--card); border-radius: 14px; padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
         .card-title { font-size: 16px; font-weight: 700; color: var(--primary); margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid #eef2f6; display: flex; justify-content: space-between; align-items: center; }
-        .form-group { margin-bottom: 14px; }
+        .form-group { margin-bottom: 14px; position: relative; }
         label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #444; }
         .req { color: #d93025; margin-left: 2px; }
-        input, select, textarea { width: 100%; padding: 11px 12px; border: 1px solid #d0d7de; border-radius: 8px; font-size: 15px; background: #fff; }
+        input[type="text"], input[type="number"], input[type="tel"], select, textarea { width: 100%; padding: 11px 12px; border: 1px solid #d0d7de; border-radius: 8px; font-size: 15px; background: #fff; }
         input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,93,170,0.12); }
         .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        
+        /* 複選頭銜膠囊按鈕 */
+        .title-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .title-chip { display: inline-flex; align-items: center; padding: 7px 12px; border: 1px solid #d0d7de; border-radius: 20px; font-size: 13px; cursor: pointer; background: #f8fafc; color: #333; user-select: none; transition: all 0.15s; }
+        .title-chip input { display: none; }
+        .title-chip.checked { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+
+        /* 關鍵字標籤與自動提示選單 */
+        .kw-input-row { display: flex; gap: 8px; }
+        .kw-add-btn { padding: 0 16px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+        .kw-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .kw-tag { display: inline-flex; align-items: center; gap: 6px; background: #e8f1fa; color: var(--primary); padding: 5px 10px; border-radius: 16px; font-size: 13px; font-weight: 600; }
+        .kw-tag button { background: none; border: none; color: var(--primary); font-size: 15px; font-weight: bold; cursor: pointer; padding: 0; line-height: 1; }
+        .autocomplete-list { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid #d0d7de; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.12); z-index: 50; max-height: 180px; overflow-y: auto; display: none; }
+        .autocomplete-item { padding: 10px 12px; font-size: 14px; cursor: pointer; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; }
+        .autocomplete-item:hover { background: #f0f6fc; }
+        .autocomplete-item span.cnt { font-size: 12px; color: #888; }
+
         .btn-outline { width: 100%; padding: 12px; background: #eef5fc; color: var(--primary); border: 1px dashed var(--primary); border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; margin-bottom: 16px; }
         .btn-submit { position: fixed; bottom: 0; left: 0; right: 0; background: var(--primary); color: #fff; border: none; padding: 16px; font-size: 17px; font-weight: 700; cursor: pointer; z-index: 100; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); }
         .btn-submit:disabled { background: #9aa5b1; }
@@ -70,7 +88,7 @@
                 </select>
             </div>
             <div class="form-group">
-                <label>所屬扶輪社<span class="req">*</span></label>
+                <label>所屬扶輪社（依筆畫排序）<span class="req">*</span></label>
                 <select id="club_id" required>
                     <option value="">載入社名中...</option>
                 </select>
@@ -82,28 +100,22 @@
             <input type="text" id="new_club_name" placeholder="例如：高雄XX扶輪社">
         </div>
 
-        <div class="row-2">
-            <div class="form-group">
-                <label>核心頭銜（選填）</label>
-                <select id="core_title">
-                    <option value="社友">一般社友</option>
-                    <option value="現任社長 (P)">現任社長 (P)</option>
-                    <option value="社長當選人 (PE)">社長當選人 (PE)</option>
-                    <option value="現任秘書 (S)">現任秘書 (S)</option>
-                    <option value="前社長 (PP)">前社長 (PP)</option>
-                    <option value="地區幹部">地區幹部</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label>入社年份（西元）</label>
-                <input type="number" id="join_year" placeholder="例如：2015">
+        <div class="form-group">
+            <label>扶輪頭銜（可複選，無則免選）</label>
+            <div class="title-chips" id="titleChipsContainer">
+                <label class="title-chip"><input type="checkbox" value="現任社長 (P)">現任社長 (P)</label>
+                <label class="title-chip"><input type="checkbox" value="社長當選人 (PE)">社長當選人 (PE)</label>
+                <label class="title-chip"><input type="checkbox" value="社長提名人 (PN)">社長提名人 (PN)</label>
+                <label class="title-chip"><input type="checkbox" value="現任秘書 (S)">現任秘書 (S)</label>
+                <label class="title-chip"><input type="checkbox" value="前社長 (PP)">前社長 (PP)</label>
+                <label class="title-chip"><input type="checkbox" value="地區幹部">地區幹部</label>
             </div>
         </div>
 
         <div class="row-2">
             <div class="form-group">
-                <label>曾任社長年度（曾任再填）</label>
-                <input type="text" id="president_year" placeholder="例如：2016-17">
+                <label>入社年份（西元）</label>
+                <input type="number" id="join_year" placeholder="例如：2015">
             </div>
             <div class="form-group">
                 <label>個人 LINE ID（供社友加好友）</label>
@@ -111,9 +123,20 @@
             </div>
         </div>
 
+        <!-- 5 個智慧比對關鍵字 -->
         <div class="form-group">
-            <label>備註（主營業務關鍵字、產品或歷任地區職務）</label>
-            <textarea id="notes" rows="3" placeholder="例如：#廠房空調 #企業節稅 #3510地區助理總監（填寫關鍵字更容易被社友搜尋到！）"></textarea>
+            <label>業務關鍵字（最多 5 個，輸入時自動比對現有詞庫）</label>
+            <div class="kw-input-row">
+                <input type="text" id="kwInput" placeholder="輸入產品或服務，如：空調、節稅、咖啡" autocomplete="off">
+                <button type="button" class="kw-add-btn" id="addKwBtn">新增</button>
+            </div>
+            <div class="autocomplete-list" id="kwSuggestions"></div>
+            <div class="kw-tags" id="kwTagsContainer"></div>
+        </div>
+
+        <div class="form-group">
+            <label>備註（自由填寫企業特色、服務項目或歷任地區職務）</label>
+            <textarea id="notes" rows="3" placeholder="可自由補充您的產品優勢、社團經歷或地區職務說明..."></textarea>
         </div>
     </div>
 
@@ -196,7 +219,9 @@
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     let currentLineUserId = "";
-    let uploadedPhotos = []; // 儲存圖片公開網址陣列（上限 4 張）
+    let uploadedPhotos = [];
+    let userKeywords = [];       // 使用者目前選定的關鍵字（最多 5 個）
+    let existingKeywords = []; // 資料庫中既有的所有關鍵字清單 [{keyword, usage_count}]
 
     const CATEGORIES = [
         "營建與不動產", "製造與傳統產業", "科技與資訊服務", "金融與保險理財",
@@ -222,17 +247,104 @@
         });
     }
 
-    // 載入扶輪社清單
+    // 頭銜複選膠囊樣式切換
+    document.querySelectorAll('.title-chip input').forEach(cb => {
+        cb.addEventListener('change', (e) => {
+            e.target.parentElement.classList.toggle('checked', e.target.checked);
+        });
+    });
+
+    // 載入扶輪社清單並依照繁體中文筆畫排序 (zh-Hant-TW)
     async function loadClubs() {
-        const { data, error } = await db.from('clubs').select('id, district, club_name').eq('status', 'approved').order('club_name');
+        const { data, error } = await db.from('clubs').select('id, district, club_name').eq('status', 'approved');
         const clubSelect = document.getElementById('club_id');
         if (error) {
             clubSelect.innerHTML = '<option value="">載入社名失敗，請重新整理</option>';
             return;
         }
+        // 使用繁體中文筆畫順序進行排序
+        data.sort((a, b) => a.club_name.localeCompare(b.club_name, 'zh-Hant-TW'));
+
         clubSelect.innerHTML = '<option value="">請選擇您的扶輪社...</option>' +
             data.map(c => `<option value="${c.id}">${c.club_name}</option>`).join('') +
             '<option value="NEW_CLUB">➕ 找不到我的社？點此提出新增建議</option>';
+    }
+
+    // 載入資料庫既有關鍵字庫供自動比對
+    async function loadExistingKeywords() {
+        const { data, error } = await db.rpc('get_all_keywords');
+        if (!error && data) {
+            existingKeywords = data;
+        }
+    }
+
+    // 關鍵字輸入自動比對邏輯
+    const kwInput = document.getElementById('kwInput');
+    const kwSuggestions = document.getElementById('kwSuggestions');
+
+    kwInput.addEventListener('input', () => {
+        const val = kwInput.value.trim().toLowerCase();
+        if (!val) {
+            kwSuggestions.style.display = 'none';
+            return;
+        }
+        const matches = existingKeywords.filter(item => 
+            item.keyword.toLowerCase().includes(val) && !userKeywords.includes(item.keyword)
+        ).slice(0, 6);
+
+        if (matches.length > 0) {
+            kwSuggestions.innerHTML = matches.map(m => `
+                <div class="autocomplete-item" onclick="selectKeyword('${m.keyword.replace(/'/g, "\\'")}')">
+                    <span>#${m.keyword}</span>
+                    <span class="cnt">${m.usage_count} 位社友使用</span>
+                </div>
+            `).join('');
+            kwSuggestions.style.display = 'block';
+        } else {
+            kwSuggestions.style.display = 'none';
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.form-group')) kwSuggestions.style.display = 'none';
+    });
+
+    window.selectKeyword = (kw) => {
+        const cleanKw = kw.replace(/^#/, '').trim();
+        if (!cleanKw) return;
+        if (userKeywords.length >= 5) {
+            alert('每位社友最多只能設定 5 個關鍵字！');
+            return;
+        }
+        if (!userKeywords.includes(cleanKw)) {
+            userKeywords.push(cleanKw);
+            renderKeywords();
+        }
+        kwInput.value = '';
+        kwSuggestions.style.display = 'none';
+    };
+
+    document.getElementById('addKwBtn').addEventListener('click', () => {
+        selectKeyword(kwInput.value);
+    });
+
+    kwInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            selectKeyword(kwInput.value);
+        }
+    });
+
+    window.removeKeyword = (idx) => {
+        userKeywords.splice(idx, 1);
+        renderKeywords();
+    };
+
+    function renderKeywords() {
+        const container = document.getElementById('kwTagsContainer');
+        container.innerHTML = userKeywords.map((kw, idx) => `
+            <span class="kw-tag">#${kw} <button type="button" onclick="removeKeyword(${idx})">×</button></span>
+        `).join('');
     }
 
     // 監聽是否選擇「新增扶輪社」
@@ -259,7 +371,7 @@
         ['cat_2', 'comp_name_2', 'phone_2', 'addr_2'].forEach(id => document.getElementById(id).value = '');
     });
 
-    // 圖片前端壓縮並上傳至 Supabase Storage
+    // 圖片前端壓縮並上傳
     function compressImage(file, maxWidth = 1000) {
         return new Promise((resolve) => {
             const reader = new FileReader();
@@ -320,7 +432,7 @@
         renderPhotoPreviews();
     };
 
-    // 地址轉經緯度 (OpenStreetMap Nominatim)
+    // 地址轉經緯度
     async function geocodeAddress(city, address) {
         const fullAddr = address.includes(city) ? address : `${city}${address}`;
         try {
@@ -333,7 +445,7 @@
         return null;
     }
 
-    // 載入既有社友資料（若已註冊過）
+    // 載入既有社友資料
     async function loadExistingProfile(userId) {
         const { data: user } = await db.from('rotarians').select('*').eq('line_user_id', userId).single();
         if (!user) return;
@@ -341,11 +453,23 @@
         document.getElementById('name').value = user.name || '';
         document.getElementById('english_name').value = user.english_name || '';
         if (user.club_id) document.getElementById('club_id').value = user.club_id;
-        document.getElementById('core_title').value = user.core_title || '社友';
         document.getElementById('join_year').value = user.join_year || '';
-        document.getElementById('president_year').value = user.president_year || '';
         document.getElementById('line_id_text').value = user.line_id_text || '';
         document.getElementById('notes').value = user.notes || '';
+        
+        // 還原複選頭銜
+        const savedTitles = user.core_titles || [];
+        document.querySelectorAll('.title-chip input').forEach(cb => {
+            if (savedTitles.includes(cb.value)) {
+                cb.checked = true;
+                cb.parentElement.classList.add('checked');
+            }
+        });
+
+        // 還原關鍵字標籤
+        userKeywords = user.keywords || [];
+        renderKeywords();
+
         uploadedPhotos = user.photos || [];
         renderPhotoPreviews();
 
@@ -398,15 +522,17 @@
                 finalClubId = insertedClub.id;
             }
 
-            // 寫入個人資料
+            // 收集所有勾選的複選頭銜
+            const selectedTitles = Array.from(document.querySelectorAll('.title-chip input:checked')).map(cb => cb.value);
+
             const userData = {
                 line_user_id: currentLineUserId,
                 name: document.getElementById('name').value.trim(),
                 english_name: document.getElementById('english_name').value.trim(),
                 club_id: parseInt(finalClubId),
-                core_title: document.getElementById('core_title').value,
+                core_titles: selectedTitles,
+                keywords: userKeywords,
                 join_year: document.getElementById('join_year').value ? parseInt(document.getElementById('join_year').value) : null,
-                president_year: document.getElementById('president_year').value.trim(),
                 line_id_text: document.getElementById('line_id_text').value.trim(),
                 notes: document.getElementById('notes').value.trim(),
                 photos: uploadedPhotos
@@ -429,7 +555,7 @@
                 phone: document.getElementById('phone_1').value.trim()
             }, { on_conflict: 'line_user_id,company_order' });
 
-            // 處理公司 2（若有展開填寫）
+            // 處理公司 2
             const comp2Visible = document.getElementById('comp2Card').style.display !== 'none';
             const compName2 = document.getElementById('comp_name_2').value.trim();
             if (comp2Visible && compName2) {
@@ -463,7 +589,7 @@
     // 啟動 LIFF
     async function main() {
         initSelectOptions();
-        await loadClubs();
+        await Promise.all([loadClubs(), loadExistingKeywords()]);
         try {
             await liff.init({ liffId: REGISTER_LIFF_ID });
             if (!liff.isLoggedIn()) {
