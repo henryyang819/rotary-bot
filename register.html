@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>扶輪社友商務名片登錄</title>
+    <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root { --primary: #005daa; --gold: #f7a81b; --bg: #f4f6f9; --card: #ffffff; --text: #222222; }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+        .header { background: linear-gradient(135deg, var(--primary), #003b70); color: #fff; padding: 20px; border-radius: 14px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,93,170,0.2); }
+        .header h1 { margin: 0 0 6px; font-size: 20px; display: flex; align-items: center; gap: 8px; }
+        .header p { margin: 0; font-size: 13px; opacity: 0.9; }
+        .card { background: var(--card); border-radius: 14px; padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .card-title { font-size: 16px; font-weight: 700; color: var(--primary); margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid #eef2f6; display: flex; justify-content: space-between; align-items: center; }
+        .form-group { margin-bottom: 14px; }
+        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #444; }
+        .req { color: #d93025; margin-left: 2px; }
+        input, select, textarea { width: 100%; padding: 11px 12px; border: 1px solid #d0d7de; border-radius: 8px; font-size: 15px; background: #fff; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,93,170,0.12); }
+        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .btn-outline { width: 100%; padding: 12px; background: #eef5fc; color: var(--primary); border: 1px dashed var(--primary); border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; margin-bottom: 16px; }
+        .btn-submit { position: fixed; bottom: 0; left: 0; right: 0; background: var(--primary); color: #fff; border: none; padding: 16px; font-size: 17px; font-weight: 700; cursor: pointer; z-index: 100; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); }
+        .btn-submit:disabled { background: #9aa5b1; }
+        .photo-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+        .photo-box { aspect-ratio: 1; border: 1px dashed #bbb; border-radius: 8px; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; background: #fafafa; font-size: 12px; color: #888; }
+        .photo-box img { width: 100%; height: 100%; object-fit: cover; }
+        .photo-box .del-btn { position: absolute; top: 2px; right: 2px; background: rgba(0,0,0,0.65); color: #fff; border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; line-height: 20px; text-align: center; cursor: pointer; }
+        .status-badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-active { background: #d4edda; color: #155724; }
+        #loadingOverlay { position: fixed; inset: 0; background: rgba(255,255,255,0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 999; font-weight: 600; color: var(--primary); }
+    </style>
+</head>
+<body>
+
+<div id="loadingOverlay">正在載入扶輪社友資料...</div>
+
+<div class="header">
+    <h1>⚙️ 扶輪商務通｜名片登錄</h1>
+    <p id="welcomeText">歡迎！請填寫您的社籍與企業資訊，通過本社助理秘書確認後即可與全台社友商務媒合。</p>
+</div>
+
+<form id="profileForm">
+    <!-- 一、社友基本資料 -->
+    <div class="card">
+        <div class="card-title">
+            <span>一、扶輪社籍資料</span>
+            <span id="accountStatus"></span>
+        </div>
+
+        <div class="row-2">
+            <div class="form-group">
+                <label>中文姓名<span class="req">*</span></label>
+                <input type="text" id="name" required placeholder="例如：楊書成">
+            </div>
+            <div class="form-group">
+                <label>社英文名</label>
+                <input type="text" id="english_name" placeholder="例如：Henry">
+            </div>
+        </div>
+
+        <div class="row-2">
+            <div class="form-group">
+                <label>所屬地區<span class="req">*</span></label>
+                <select id="district" required>
+                    <option value="3510">3510 地區</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>所屬扶輪社<span class="req">*</span></label>
+                <select id="club_id" required>
+                    <option value="">載入社名中...</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group" id="newClubBox" style="display:none; background:#fff9e6; padding:12px; border-radius:8px; border:1px solid #f7a81b;">
+            <label>建議新增扶輪社全名（送審後加入名錄）<span class="req">*</span></label>
+            <input type="text" id="new_club_name" placeholder="例如：高雄XX扶輪社">
+        </div>
+
+        <div class="row-2">
+            <div class="form-group">
+                <label>核心頭銜（選填）</label>
+                <select id="core_title">
+                    <option value="社友">一般社友</option>
+                    <option value="現任社長 (P)">現任社長 (P)</option>
+                    <option value="社長當選人 (PE)">社長當選人 (PE)</option>
+                    <option value="現任秘書 (S)">現任秘書 (S)</option>
+                    <option value="前社長 (PP)">前社長 (PP)</option>
+                    <option value="地區幹部">地區幹部</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>入社年份（西元）</label>
+                <input type="number" id="join_year" placeholder="例如：2015">
+            </div>
+        </div>
+
+        <div class="row-2">
+            <div class="form-group">
+                <label>曾任社長年度（曾任再填）</label>
+                <input type="text" id="president_year" placeholder="例如：2016-17">
+            </div>
+            <div class="form-group">
+                <label>個人 LINE ID（供社友加好友）</label>
+                <input type="text" id="line_id_text" placeholder="請輸入您的 LINE ID">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>備註（主營業務關鍵字、產品或歷任地區職務）</label>
+            <textarea id="notes" rows="3" placeholder="例如：#廠房空調 #企業節稅 #3510地區助理總監（填寫關鍵字更容易被社友搜尋到！）"></textarea>
+        </div>
+    </div>
+
+    <!-- 二、主要公司資料 -->
+    <div class="card">
+        <div class="card-title"><span>二、主要企業資訊（公司 1）</span></div>
+        <div class="form-group">
+            <label>行業類別<span class="req">*</span></label>
+            <select id="cat_1" class="category-select" required></select>
+        </div>
+        <div class="form-group">
+            <label>公司名稱<span class="req">*</span></label>
+            <input type="text" id="comp_name_1" required placeholder="請輸入完整公司名稱">
+        </div>
+        <div class="row-2">
+            <div class="form-group">
+                <label>所屬縣市<span class="req">*</span></label>
+                <select id="city_1" class="city-select" required></select>
+            </div>
+            <div class="form-group">
+                <label>公司聯絡電話<span class="req">*</span></label>
+                <input type="tel" id="phone_1" required placeholder="例如：07-1234567">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>公司詳細地址（用於附近 0.5～5km 定位搜尋）<span class="req">*</span></label>
+            <input type="text" id="addr_1" required placeholder="例如：高雄市鼓山區美術東二路XX號">
+        </div>
+    </div>
+
+    <!-- 三、第二間公司資料（選填動態展開） -->
+    <button type="button" class="btn-outline" id="toggleComp2Btn">➕ 新增第二間公司（選填）</button>
+
+    <div class="card" id="comp2Card" style="display:none;">
+        <div class="card-title">
+            <span>三、第二間企業資訊（公司 2）</span>
+            <button type="button" id="removeComp2Btn" style="background:none; border:none; color:#d93025; font-size:13px; cursor:pointer;">移除此公司</button>
+        </div>
+        <div class="form-group">
+            <label>行業類別</label>
+            <select id="cat_2" class="category-select"></select>
+        </div>
+        <div class="form-group">
+            <label>公司名稱</label>
+            <input type="text" id="comp_name_2" placeholder="請輸入第二間公司名稱">
+        </div>
+        <div class="row-2">
+            <div class="form-group">
+                <label>所屬縣市</label>
+                <select id="city_2" class="city-select"></select>
+            </div>
+            <div class="form-group">
+                <label>公司聯絡電話</label>
+                <input type="tel" id="phone_2" placeholder="例如：07-7654321">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>公司詳細地址</label>
+            <input type="text" id="addr_2" placeholder="請輸入第二間公司地址">
+        </div>
+    </div>
+
+    <!-- 四、照片上傳（最多 4 張） -->
+    <div class="card">
+        <div class="card-title"><span>四、形象與企業照片（最多 4 張）</span></div>
+        <p style="font-size:12px; color:#666; margin-top:0;">建議上傳：1 張個人形象照 + 3 張公司環境、產品或名片照。</p>
+        <input type="file" id="photoInput" accept="image/*" multiple style="margin-bottom:8px;">
+        <div class="photo-grid" id="photoPreviewGrid"></div>
+    </div>
+
+    <button type="submit" class="btn-submit" id="submitBtn">儲存並送出資料</button>
+</form>
+
+<script>
+    // ================= 1. 填入您的設定參數 =================
+    const SUPABASE_URL = "https://sulnzsvfdcovuxotkmpv.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_ay0X3gBEu5WuADiDMvKWJg_WOPwBWsy";
+    const REGISTER_LIFF_ID = "2013107286-oopcB5rg";
+    // =======================================================
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let currentLineUserId = "";
+    let uploadedPhotos = []; // 儲存圖片公開網址陣列（上限 4 張）
+
+    const CATEGORIES = [
+        "營建與不動產", "製造與傳統產業", "科技與資訊服務", "金融與保險理財",
+        "法律會計與顧問", "醫療與生技健康", "餐飲與食品烘焙", "零售與生活百貨",
+        "廣告行銷與印刷", "汽車與交通物流", "旅遊觀光與飯店", "教育培訓與文創",
+        "農林漁牧與環保", "其他專業服務"
+    ];
+
+    const CITIES = [
+        "高雄市", "屏東縣", "台東縣", "台北市", "新北市", "基隆市", "桃園市",
+        "新竹市", "新竹縣", "苗栗縣", "台中市", "彰化縣", "南投縣", "雲林縣",
+        "嘉義市", "嘉義縣", "台南市", "宜蘭縣", "花蓮縣", "澎湖縣", "金門縣", "連江縣"
+    ];
+
+    // 初始化下拉選單
+    function initSelectOptions() {
+        document.querySelectorAll('.category-select').forEach(sel => {
+            sel.innerHTML = '<option value="">請選擇行業類別...</option>' +
+                CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+        });
+        document.querySelectorAll('.city-select').forEach(sel => {
+            sel.innerHTML = CITIES.map(c => `<option value="${c}">${c}</option>`).join('');
+        });
+    }
+
+    // 載入扶輪社清單
+    async function loadClubs() {
+        const { data, error } = await db.from('clubs').select('id, district, club_name').eq('status', 'approved').order('club_name');
+        const clubSelect = document.getElementById('club_id');
+        if (error) {
+            clubSelect.innerHTML = '<option value="">載入社名失敗，請重新整理</option>';
+            return;
+        }
+        clubSelect.innerHTML = '<option value="">請選擇您的扶輪社...</option>' +
+            data.map(c => `<option value="${c.id}">${c.club_name}</option>`).join('') +
+            '<option value="NEW_CLUB">➕ 找不到我的社？點此提出新增建議</option>';
+    }
+
+    // 監聽是否選擇「新增扶輪社」
+    document.getElementById('club_id').addEventListener('change', (e) => {
+        const box = document.getElementById('newClubBox');
+        const input = document.getElementById('new_club_name');
+        if (e.target.value === 'NEW_CLUB') {
+            box.style.display = 'block';
+            input.required = true;
+        } else {
+            box.style.display = 'none';
+            input.required = false;
+        }
+    });
+
+    // 第二間公司展開/收合控制
+    document.getElementById('toggleComp2Btn').addEventListener('click', () => {
+        document.getElementById('comp2Card').style.display = 'block';
+        document.getElementById('toggleComp2Btn').style.display = 'none';
+    });
+    document.getElementById('removeComp2Btn').addEventListener('click', () => {
+        document.getElementById('comp2Card').style.display = 'none';
+        document.getElementById('toggleComp2Btn').style.display = 'block';
+        ['cat_2', 'comp_name_2', 'phone_2', 'addr_2'].forEach(id => document.getElementById(id).value = '');
+    });
+
+    // 圖片前端壓縮並上傳至 Supabase Storage
+    function compressImage(file, maxWidth = 1000) {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let w = img.width, h = img.height;
+                    if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.8);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    document.getElementById('photoInput').addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files);
+        if (uploadedPhotos.length + files.length > 4) {
+            alert('最多只能上傳 4 張照片！');
+            return;
+        }
+        document.getElementById('submitBtn').disabled = true;
+        document.getElementById('submitBtn').textContent = '照片壓縮上傳中...';
+
+        for (const file of files) {
+            const compressedBlob = await compressImage(file);
+            const fileName = `${currentLineUserId}/${Date.now()}_${Math.random().toString(36).slice(2,7)}.jpg`;
+            const { error } = await db.storage.from('rotary-photos').upload(fileName, compressedBlob, { contentType: 'image/jpeg' });
+            if (!error) {
+                const { data: pub } = db.storage.from('rotary-photos').getPublicUrl(fileName);
+                uploadedPhotos.push(pub.publicUrl);
+            } else {
+                alert('照片上傳失敗：' + error.message);
+            }
+        }
+        renderPhotoPreviews();
+        document.getElementById('submitBtn').disabled = false;
+        document.getElementById('submitBtn').textContent = '儲存並送出資料';
+        e.target.value = '';
+    });
+
+    function renderPhotoPreviews() {
+        const grid = document.getElementById('photoPreviewGrid');
+        grid.innerHTML = uploadedPhotos.map((url, idx) => `
+            <div class="photo-box">
+                <img src="${url}">
+                <button type="button" class="del-btn" onclick="removePhoto(${idx})">×</button>
+            </div>
+        `).join('');
+    }
+
+    window.removePhoto = (idx) => {
+        uploadedPhotos.splice(idx, 1);
+        renderPhotoPreviews();
+    };
+
+    // 地址轉經緯度 (OpenStreetMap Nominatim)
+    async function geocodeAddress(city, address) {
+        const fullAddr = address.includes(city) ? address : `${city}${address}`;
+        try {
+            const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(fullAddr)}&limit=1`);
+            const data = await res.json();
+            if (data && data.length > 0) {
+                return `POINT(${data[0].lon} ${data[0].lat})`;
+            }
+        } catch (err) { console.warn('Geocoding failed:', err); }
+        return null;
+    }
+
+    // 載入既有社友資料（若已註冊過）
+    async function loadExistingProfile(userId) {
+        const { data: user } = await db.from('rotarians').select('*').eq('line_user_id', userId).single();
+        if (!user) return;
+
+        document.getElementById('name').value = user.name || '';
+        document.getElementById('english_name').value = user.english_name || '';
+        if (user.club_id) document.getElementById('club_id').value = user.club_id;
+        document.getElementById('core_title').value = user.core_title || '社友';
+        document.getElementById('join_year').value = user.join_year || '';
+        document.getElementById('president_year').value = user.president_year || '';
+        document.getElementById('line_id_text').value = user.line_id_text || '';
+        document.getElementById('notes').value = user.notes || '';
+        uploadedPhotos = user.photos || [];
+        renderPhotoPreviews();
+
+        const badge = document.getElementById('accountStatus');
+        if (user.status === 'active') {
+            badge.innerHTML = '<span class="status-badge status-active">✓ 已開通認證</span>';
+        } else {
+            badge.innerHTML = '<span class="status-badge status-pending">⏳ 待助理秘書審核</span>';
+        }
+
+        // 載入公司 1 與公司 2
+        const { data: comps } = await db.from('rotarian_companies').select('*').eq('line_user_id', userId).order('company_order');
+        if (comps && comps.length > 0) {
+            const c1 = comps.find(c => c.company_order === 1);
+            if (c1) {
+                document.getElementById('cat_1').value = c1.category;
+                document.getElementById('comp_name_1').value = c1.company_name;
+                document.getElementById('city_1').value = c1.city || '高雄市';
+                document.getElementById('phone_1').value = c1.phone || '';
+                document.getElementById('addr_1').value = c1.company_address;
+            }
+            const c2 = comps.find(c => c.company_order === 2);
+            if (c2) {
+                document.getElementById('comp2Card').style.display = 'block';
+                document.getElementById('toggleComp2Btn').style.display = 'none';
+                document.getElementById('cat_2').value = c2.category;
+                document.getElementById('comp_name_2').value = c2.company_name;
+                document.getElementById('city_2').value = c2.city || '高雄市';
+                document.getElementById('phone_2').value = c2.phone || '';
+                document.getElementById('addr_2').value = c2.company_address;
+            }
+        }
+    }
+
+    // 送出表單
+    document.getElementById('profileForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.textContent = '正在定位地址並儲存資料...';
+
+        try {
+            let finalClubId = document.getElementById('club_id').value;
+            if (finalClubId === 'NEW_CLUB') {
+                const newClubName = document.getElementById('new_club_name').value.trim();
+                const { data: insertedClub, error: clubErr } = await db.from('clubs')
+                    .insert({ district: document.getElementById('district').value, club_name: newClubName, status: 'pending' })
+                    .select().single();
+                if (clubErr) throw clubErr;
+                finalClubId = insertedClub.id;
+            }
+
+            // 寫入個人資料
+            const userData = {
+                line_user_id: currentLineUserId,
+                name: document.getElementById('name').value.trim(),
+                english_name: document.getElementById('english_name').value.trim(),
+                club_id: parseInt(finalClubId),
+                core_title: document.getElementById('core_title').value,
+                join_year: document.getElementById('join_year').value ? parseInt(document.getElementById('join_year').value) : null,
+                president_year: document.getElementById('president_year').value.trim(),
+                line_id_text: document.getElementById('line_id_text').value.trim(),
+                notes: document.getElementById('notes').value.trim(),
+                photos: uploadedPhotos
+            };
+            const { error: userErr } = await db.from('rotarians').upsert(userData, { on_conflict: 'line_user_id' });
+            if (userErr) throw userErr;
+
+            // 處理公司 1
+            const city1 = document.getElementById('city_1').value;
+            const addr1 = document.getElementById('addr_1').value.trim();
+            const loc1 = await geocodeAddress(city1, addr1);
+            await db.from('rotarian_companies').upsert({
+                line_user_id: currentLineUserId,
+                company_order: 1,
+                category: document.getElementById('cat_1').value,
+                company_name: document.getElementById('comp_name_1').value.trim(),
+                city: city1,
+                company_address: addr1,
+                location: loc1,
+                phone: document.getElementById('phone_1').value.trim()
+            }, { on_conflict: 'line_user_id,company_order' });
+
+            // 處理公司 2（若有展開填寫）
+            const comp2Visible = document.getElementById('comp2Card').style.display !== 'none';
+            const compName2 = document.getElementById('comp_name_2').value.trim();
+            if (comp2Visible && compName2) {
+                const city2 = document.getElementById('city_2').value;
+                const addr2 = document.getElementById('addr_2').value.trim();
+                const loc2 = await geocodeAddress(city2, addr2);
+                await db.from('rotarian_companies').upsert({
+                    line_user_id: currentLineUserId,
+                    company_order: 2,
+                    category: document.getElementById('cat_2').value || document.getElementById('cat_1').value,
+                    company_name: compName2,
+                    city: city2,
+                    company_address: addr2,
+                    location: loc2,
+                    phone: document.getElementById('phone_2').value.trim()
+                }, { on_conflict: 'line_user_id,company_order' });
+            } else {
+                await db.from('rotarian_companies').delete().eq('line_user_id', currentLineUserId).eq('company_order', 2);
+            }
+
+            alert('✅ 資料儲存成功！已通知本社助理秘書進行社籍確認。');
+            if (liff.isInClient()) liff.closeWindow();
+        } catch (err) {
+            alert('儲存發生錯誤：' + err.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '儲存並送出資料';
+        }
+    });
+
+    // 啟動 LIFF
+    async function main() {
+        initSelectOptions();
+        await loadClubs();
+        try {
+            await liff.init({ liffId: REGISTER_LIFF_ID });
+            if (!liff.isLoggedIn()) {
+                liff.login();
+                return;
+            }
+            const profile = await liff.getProfile();
+            currentLineUserId = profile.userId;
+            document.getElementById('welcomeText').textContent = `Hi ${profile.displayName}！請維護您的扶輪商務名片資料。`;
+            await loadExistingProfile(currentLineUserId);
+        } catch (err) {
+            alert('LIFF 初始化失敗：' + err.message);
+        } finally {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }
+    }
+    main();
+</script>
+</body>
+</html>
