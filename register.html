@@ -28,16 +28,15 @@
         .title-chip input { display: none; }
         .title-chip.checked { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
 
-        /* 關鍵字標籤與自動提示選單 */
-        .kw-input-row { display: flex; gap: 8px; }
-        .kw-add-btn { padding: 0 16px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-        .kw-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-        .kw-tag { display: inline-flex; align-items: center; gap: 6px; background: #e8f1fa; color: var(--primary); padding: 5px 10px; border-radius: 16px; font-size: 13px; font-weight: 600; }
-        .kw-tag button { background: none; border: none; color: var(--primary); font-size: 15px; font-weight: bold; cursor: pointer; padding: 0; line-height: 1; }
-        .autocomplete-list { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid #d0d7de; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.12); z-index: 50; max-height: 180px; overflow-y: auto; display: none; }
-        .autocomplete-item { padding: 10px 12px; font-size: 14px; cursor: pointer; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; }
+        /* 5 個獨立關鍵字格子與自動比對選單 */
+        .kw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .kw-slot { position: relative; }
+        .kw-slot input { padding-left: 26px; font-size: 14px; }
+        .kw-slot::before { content: "#"; position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--primary); font-weight: 700; font-size: 14px; pointer-events: none; }
+        .autocomplete-list { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid #d0d7de; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 50; max-height: 160px; overflow-y: auto; display: none; margin-top: 2px; }
+        .autocomplete-item { padding: 9px 10px; font-size: 13px; cursor: pointer; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; }
         .autocomplete-item:hover { background: #f0f6fc; }
-        .autocomplete-item span.cnt { font-size: 12px; color: #888; }
+        .autocomplete-item span.cnt { font-size: 11px; color: #888; background: #f4f6f9; padding: 2px 6px; border-radius: 4px; }
 
         .btn-outline { width: 100%; padding: 12px; background: #eef5fc; color: var(--primary); border: 1px dashed var(--primary); border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; margin-bottom: 16px; }
         .btn-submit { position: fixed; bottom: 0; left: 0; right: 0; background: var(--primary); color: #fff; border: none; padding: 16px; font-size: 17px; font-weight: 700; cursor: pointer; z-index: 100; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); }
@@ -123,15 +122,31 @@
             </div>
         </div>
 
-        <!-- 5 個智慧比對關鍵字 -->
+        <!-- 5 個獨立業務關鍵字格子 -->
         <div class="form-group">
-            <label>業務關鍵字（最多 5 個，輸入時自動比對現有詞庫）</label>
-            <div class="kw-input-row">
-                <input type="text" id="kwInput" placeholder="輸入產品或服務，如：空調、節稅、咖啡" autocomplete="off">
-                <button type="button" class="kw-add-btn" id="addKwBtn">新增</button>
+            <label>業務關鍵字（5 格專屬欄位，每格限 10 字內，輸入時自動比對現有詞庫）</label>
+            <div class="kw-grid">
+                <div class="kw-slot">
+                    <input type="text" class="kw-box" id="kw_1" maxlength="10" placeholder="關鍵字 1（如：空調）" autocomplete="off">
+                    <div class="autocomplete-list"></div>
+                </div>
+                <div class="kw-slot">
+                    <input type="text" class="kw-box" id="kw_2" maxlength="10" placeholder="關鍵字 2（如：節稅）" autocomplete="off">
+                    <div class="autocomplete-list"></div>
+                </div>
+                <div class="kw-slot">
+                    <input type="text" class="kw-box" id="kw_3" maxlength="10" placeholder="關鍵字 3（選填）" autocomplete="off">
+                    <div class="autocomplete-list"></div>
+                </div>
+                <div class="kw-slot">
+                    <input type="text" class="kw-box" id="kw_4" maxlength="10" placeholder="關鍵字 4（選填）" autocomplete="off">
+                    <div class="autocomplete-list"></div>
+                </div>
+                <div class="kw-slot">
+                    <input type="text" class="kw-box" id="kw_5" maxlength="10" placeholder="關鍵字 5（選填）" autocomplete="off">
+                    <div class="autocomplete-list"></div>
+                </div>
             </div>
-            <div class="autocomplete-list" id="kwSuggestions"></div>
-            <div class="kw-tags" id="kwTagsContainer"></div>
         </div>
 
         <div class="form-group">
@@ -211,17 +226,14 @@
 </form>
 
 <script>
-    // ================= 1. 填入您的設定參數 =================
     const SUPABASE_URL = "https://sulnzsvfdcovuxotkmpv.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_ay0X3gBEu5WuADiDMvKWJg_WOPwBWsy";
     const REGISTER_LIFF_ID = "2013107286-oopcB5rg";
-    // =======================================================
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     let currentLineUserId = "";
     let uploadedPhotos = [];
-    let userKeywords = [];       // 使用者目前選定的關鍵字（最多 5 個）
-    let existingKeywords = []; // 資料庫中既有的所有關鍵字清單 [{keyword, usage_count}]
+    let existingKeywords = [];
 
     const CATEGORIES = [
         "營建與不動產", "製造與傳統產業", "科技與資訊服務", "金融與保險理財",
@@ -236,7 +248,6 @@
         "嘉義市", "嘉義縣", "台南市", "宜蘭縣", "花蓮縣", "澎湖縣", "金門縣", "連江縣"
     ];
 
-    // 初始化下拉選單
     function initSelectOptions() {
         document.querySelectorAll('.category-select').forEach(sel => {
             sel.innerHTML = '<option value="">請選擇行業類別...</option>' +
@@ -247,14 +258,12 @@
         });
     }
 
-    // 頭銜複選膠囊樣式切換
     document.querySelectorAll('.title-chip input').forEach(cb => {
         cb.addEventListener('change', (e) => {
             e.target.parentElement.classList.toggle('checked', e.target.checked);
         });
     });
 
-    // 載入扶輪社清單並依照繁體中文筆畫排序 (zh-Hant-TW)
     async function loadClubs() {
         const { data, error } = await db.from('clubs').select('id, district, club_name').eq('status', 'approved');
         const clubSelect = document.getElementById('club_id');
@@ -262,7 +271,6 @@
             clubSelect.innerHTML = '<option value="">載入社名失敗，請重新整理</option>';
             return;
         }
-        // 使用繁體中文筆畫順序進行排序
         data.sort((a, b) => a.club_name.localeCompare(b.club_name, 'zh-Hant-TW'));
 
         clubSelect.innerHTML = '<option value="">請選擇您的扶輪社...</option>' +
@@ -270,7 +278,6 @@
             '<option value="NEW_CLUB">➕ 找不到我的社？點此提出新增建議</option>';
     }
 
-    // 載入資料庫既有關鍵字庫供自動比對
     async function loadExistingKeywords() {
         const { data, error } = await db.rpc('get_all_keywords');
         if (!error && data) {
@@ -278,76 +285,53 @@
         }
     }
 
-    // 關鍵字輸入自動比對邏輯
-    const kwInput = document.getElementById('kwInput');
-    const kwSuggestions = document.getElementById('kwSuggestions');
+    function initKeywordSlots() {
+        document.querySelectorAll('.kw-slot').forEach(slot => {
+            const input = slot.querySelector('.kw-box');
+            const list = slot.querySelector('.autocomplete-list');
 
-    kwInput.addEventListener('input', () => {
-        const val = kwInput.value.trim().toLowerCase();
-        if (!val) {
-            kwSuggestions.style.display = 'none';
-            return;
-        }
-        const matches = existingKeywords.filter(item => 
-            item.keyword.toLowerCase().includes(val) && !userKeywords.includes(item.keyword)
-        ).slice(0, 6);
+            input.addEventListener('input', () => {
+                const cleanVal = input.value.replace(/^#+/, '').trim();
+                if (!cleanVal) {
+                    list.style.display = 'none';
+                    return;
+                }
+                const currentValues = Array.from(document.querySelectorAll('.kw-box'))
+                    .map(el => el.value.replace(/^#+/, '').trim())
+                    .filter(Boolean);
 
-        if (matches.length > 0) {
-            kwSuggestions.innerHTML = matches.map(m => `
-                <div class="autocomplete-item" onclick="selectKeyword('${m.keyword.replace(/'/g, "\\'")}')">
-                    <span>#${m.keyword}</span>
-                    <span class="cnt">${m.usage_count} 位社友使用</span>
-                </div>
-            `).join('');
-            kwSuggestions.style.display = 'block';
-        } else {
-            kwSuggestions.style.display = 'none';
-        }
-    });
+                const matches = existingKeywords.filter(item =>
+                    item.keyword.toLowerCase().includes(cleanVal.toLowerCase()) &&
+                    !currentValues.includes(item.keyword)
+                ).slice(0, 5);
 
-    document.addEventListener('click', (e) => {
-        if (!e.target.closest('.form-group')) kwSuggestions.style.display = 'none';
-    });
+                if (matches.length > 0) {
+                    list.innerHTML = matches.map(m => `
+                        <div class="autocomplete-item" data-kw="${m.keyword}">
+                            <span>#${m.keyword}</span>
+                            <span class="cnt">${m.usage_count}人</span>
+                        </div>
+                    `).join('');
+                    list.style.display = 'block';
 
-    window.selectKeyword = (kw) => {
-        const cleanKw = kw.replace(/^#/, '').trim();
-        if (!cleanKw) return;
-        if (userKeywords.length >= 5) {
-            alert('每位社友最多只能設定 5 個關鍵字！');
-            return;
-        }
-        if (!userKeywords.includes(cleanKw)) {
-            userKeywords.push(cleanKw);
-            renderKeywords();
-        }
-        kwInput.value = '';
-        kwSuggestions.style.display = 'none';
-    };
+                    list.querySelectorAll('.autocomplete-item').forEach(itemEl => {
+                        itemEl.addEventListener('click', () => {
+                            input.value = itemEl.getAttribute('data-kw');
+                            list.style.display = 'none';
+                        });
+                    });
+                } else {
+                    list.style.display = 'none';
+                }
+            });
 
-    document.getElementById('addKwBtn').addEventListener('click', () => {
-        selectKeyword(kwInput.value);
-    });
-
-    kwInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            selectKeyword(kwInput.value);
-        }
-    });
-
-    window.removeKeyword = (idx) => {
-        userKeywords.splice(idx, 1);
-        renderKeywords();
-    };
-
-    function renderKeywords() {
-        const container = document.getElementById('kwTagsContainer');
-        container.innerHTML = userKeywords.map((kw, idx) => `
-            <span class="kw-tag">#${kw} <button type="button" onclick="removeKeyword(${idx})">×</button></span>
-        `).join('');
+            input.addEventListener('blur', () => {
+                input.value = input.value.replace(/^#+/, '').trim();
+                setTimeout(() => { list.style.display = 'none'; }, 180);
+            });
+        });
     }
 
-    // 監聽是否選擇「新增扶輪社」
     document.getElementById('club_id').addEventListener('change', (e) => {
         const box = document.getElementById('newClubBox');
         const input = document.getElementById('new_club_name');
@@ -360,7 +344,6 @@
         }
     });
 
-    // 第二間公司展開/收合控制
     document.getElementById('toggleComp2Btn').addEventListener('click', () => {
         document.getElementById('comp2Card').style.display = 'block';
         document.getElementById('toggleComp2Btn').style.display = 'none';
@@ -371,7 +354,6 @@
         ['cat_2', 'comp_name_2', 'phone_2', 'addr_2'].forEach(id => document.getElementById(id).value = '');
     });
 
-    // 圖片前端壓縮並上傳
     function compressImage(file, maxWidth = 1000) {
         return new Promise((resolve) => {
             const reader = new FileReader();
@@ -432,7 +414,6 @@
         renderPhotoPreviews();
     };
 
-    // 地址轉經緯度
     async function geocodeAddress(city, address) {
         const fullAddr = address.includes(city) ? address : `${city}${address}`;
         try {
@@ -445,7 +426,6 @@
         return null;
     }
 
-    // 載入既有社友資料
     async function loadExistingProfile(userId) {
         const { data: user } = await db.from('rotarians').select('*').eq('line_user_id', userId).single();
         if (!user) return;
@@ -457,7 +437,6 @@
         document.getElementById('line_id_text').value = user.line_id_text || '';
         document.getElementById('notes').value = user.notes || '';
         
-        // 還原複選頭銜
         const savedTitles = user.core_titles || [];
         document.querySelectorAll('.title-chip input').forEach(cb => {
             if (savedTitles.includes(cb.value)) {
@@ -466,9 +445,11 @@
             }
         });
 
-        // 還原關鍵字標籤
-        userKeywords = user.keywords || [];
-        renderKeywords();
+        const savedKeywords = user.keywords || [];
+        for (let i = 0; i < 5; i++) {
+            const box = document.getElementById(`kw_${i + 1}`);
+            if (box && savedKeywords[i]) box.value = savedKeywords[i];
+        }
 
         uploadedPhotos = user.photos || [];
         renderPhotoPreviews();
@@ -480,7 +461,6 @@
             badge.innerHTML = '<span class="status-badge status-pending">⏳ 待助理秘書審核</span>';
         }
 
-        // 載入公司 1 與公司 2
         const { data: comps } = await db.from('rotarian_companies').select('*').eq('line_user_id', userId).order('company_order');
         if (comps && comps.length > 0) {
             const c1 = comps.find(c => c.company_order === 1);
@@ -504,7 +484,6 @@
         }
     }
 
-    // 送出表單
     document.getElementById('profileForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const btn = document.getElementById('submitBtn');
@@ -522,8 +501,12 @@
                 finalClubId = insertedClub.id;
             }
 
-            // 收集所有勾選的複選頭銜
             const selectedTitles = Array.from(document.querySelectorAll('.title-chip input:checked')).map(cb => cb.value);
+
+            const rawKeywords = Array.from(document.querySelectorAll('.kw-box'))
+                .map(el => el.value.replace(/^#+/, '').trim())
+                .filter(Boolean);
+            const uniqueKeywords = [...new Set(rawKeywords)].slice(0, 5);
 
             const userData = {
                 line_user_id: currentLineUserId,
@@ -531,7 +514,7 @@
                 english_name: document.getElementById('english_name').value.trim(),
                 club_id: parseInt(finalClubId),
                 core_titles: selectedTitles,
-                keywords: userKeywords,
+                keywords: uniqueKeywords,
                 join_year: document.getElementById('join_year').value ? parseInt(document.getElementById('join_year').value) : null,
                 line_id_text: document.getElementById('line_id_text').value.trim(),
                 notes: document.getElementById('notes').value.trim(),
@@ -540,7 +523,6 @@
             const { error: userErr } = await db.from('rotarians').upsert(userData, { on_conflict: 'line_user_id' });
             if (userErr) throw userErr;
 
-            // 處理公司 1
             const city1 = document.getElementById('city_1').value;
             const addr1 = document.getElementById('addr_1').value.trim();
             const loc1 = await geocodeAddress(city1, addr1);
@@ -555,7 +537,6 @@
                 phone: document.getElementById('phone_1').value.trim()
             }, { on_conflict: 'line_user_id,company_order' });
 
-            // 處理公司 2
             const comp2Visible = document.getElementById('comp2Card').style.display !== 'none';
             const compName2 = document.getElementById('comp_name_2').value.trim();
             if (comp2Visible && compName2) {
@@ -586,9 +567,9 @@
         }
     });
 
-    // 啟動 LIFF
     async function main() {
         initSelectOptions();
+        initKeywordSlots();
         await Promise.all([loadClubs(), loadExistingKeywords()]);
         try {
             await liff.init({ liffId: REGISTER_LIFF_ID });

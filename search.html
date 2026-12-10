@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>扶輪商務通｜社友企業搜尋</title>
+    <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root { --primary: #005daa; --gold: #f7a81b; --bg: #f4f6f9; --card: #ffffff; --text: #222222; }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+        .header { background: linear-gradient(135deg, var(--primary), #003b70); color: #fff; padding: 18px; border-radius: 14px; margin-bottom: 14px; }
+        .header h1 { margin: 0 0 4px; font-size: 19px; }
+        .header p { margin: 0; font-size: 12px; opacity: 0.9; }
+        
+        /* 搜尋控制面板 */
+        .search-panel { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; background: #eef2f6; padding: 4px; border-radius: 10px; }
+        .mode-tab { padding: 8px; text-align: center; font-size: 14px; font-weight: 600; border-radius: 8px; cursor: pointer; color: #555; border: none; background: transparent; }
+        .mode-tab.active { background: #fff; color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+        
+        .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+        input, select { width: 100%; padding: 10px 12px; border: 1px solid #d0d7de; border-radius: 8px; font-size: 14px; background: #fff; }
+        .btn-search { width: 100%; padding: 12px; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
+        .btn-search:disabled { background: #9aa5b1; }
+
+        /* 結果卡片 */
+        .result-count { font-size: 13px; color: #666; margin-bottom: 10px; font-weight: 600; }
+        .biz-card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); position: relative; border-left: 4px solid var(--primary); }
+        .biz-card.vip { border-left: 5px solid var(--gold); background: linear-gradient(to bottom right, #fffdf7, #ffffff); }
+        .vip-badge { position: absolute; top: 12px; right: 12px; background: var(--gold); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 12px; }
+        .dist-badge { display: inline-block; background: #e8f1fa; color: var(--primary); font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-bottom: 6px; }
+        
+        .comp-name { font-size: 17px; font-weight: 700; color: #111; margin: 0 0 4px; padding-right: 65px; }
+        .cat-tag { font-size: 12px; color: #666; margin-bottom: 10px; }
+        
+        .member-box { background: #f8fafc; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+        .member-name { font-size: 15px; font-weight: 700; color: var(--primary); }
+        .club-info { font-size: 12px; color: #555; margin-top: 2px; }
+        .title-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+        .title-pill { background: #005daa; color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 10px; }
+        
+        .kw-list { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+        .kw-chip { background: #eef5fc; color: var(--primary); font-size: 12px; padding: 3px 8px; border-radius: 6px; font-weight: 600; }
+        
+        .notes-text { font-size: 13px; color: #444; line-height: 1.45; margin-bottom: 10px; background: #fafafa; padding: 8px; border-radius: 6px; }
+        .photos-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+        .photos-strip img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; cursor: pointer; border: 1px solid #eee; }
+        
+        .action-bar { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+        .act-btn { text-align: center; padding: 9px 4px; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid #d0d7de; color: #333; background: #fff; cursor: pointer; }
+        .act-btn.call { background: #e8f5e9; color: #1b5e20; border-color: #c8e6c9; }
+        .act-btn.map { background: #e3f2fd; color: #0d47a1; border-color: #bbdefb; }
+        .act-btn.line { background: #06c755; color: #fff; border-color: #06c755; }
+        
+        .empty-state { text-align: center; padding: 40px 20px; color: #777; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🔍 扶輪商務通｜社友企業搜尋</h1>
+    <p>優先支持扶輪社友企業，支持附近 GPS 定位與關鍵字精準媒合</p>
+</div>
+
+<div class="search-panel">
+    <div class="mode-tabs">
+        <button type="button" class="mode-tab active" id="tabNearby">📍 附近社友企業</button>
+        <button type="button" class="mode-tab" id="tabKeyword">🔎 關鍵字 / 全台搜尋</button>
+    </div>
+
+    <!-- 附近搜尋選項 -->
+    <div id="nearbyControls">
+        <div class="filter-row">
+            <select id="radiusSelect">
+                <option value="500">方圓 500 公尺內</option>
+                <option value="1000">方圓 1 公里內</option>
+                <option value="3000" selected>方圓 3 公里內</option>
+                <option value="5000">方圓 5 公里內</option>
+            </select>
+            <select id="nearbyCatSelect" class="cat-filter"></select>
+        </div>
+        <button type="button" class="btn-search" id="btnNearbySearch">取得目前位置並搜尋</button>
+    </div>
+
+    <!-- 關鍵字與條件搜尋選項 -->
+    <div id="keywordControls" style="display:none;">
+        <div style="margin-bottom:8px;">
+            <input type="text" id="kwSearchInput" placeholder="輸入關鍵字、公司名、社友姓名或社名...">
+        </div>
+        <div class="filter-row">
+            <select id="cityFilter">
+                <option value="">全部縣市</option>
+                <option value="高雄市">高雄市</option>
+                <option value="屏東縣">屏東縣</option>
+                <option value="台東縣">台東縣</option>
+                <option value="台北市">台北市</option>
+                <option value="新北市">新北市</option>
+                <option value="桃園市">桃園市</option>
+                <option value="台中市">台中市</option>
+                <option value="台南市">台南市</option>
+            </select>
+            <select id="kwCatSelect" class="cat-filter"></select>
+        </div>
+        <button type="button" class="btn-search" id="btnKwSearch">立即搜尋</button>
+    </div>
+</div>
+
+<div class="result-count" id="resultCount">請選擇搜尋模式開始尋找扶輪夥伴</div>
+<div id="resultsContainer"></div>
+
+<script>
+    const SUPABASE_URL = "https://sulnzsvfdcovuxotkmpv.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_ay0X3gBEu5WuADiDMvKWJg_WOPwBWsy";
+    const SEARCH_LIFF_ID = "2013107286-wFBafHId";
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const CATEGORIES = [
+        "營建與不動產", "製造與傳統產業", "科技與資訊服務", "金融與保險理財",
+        "法律會計與顧問", "醫療與生技健康", "餐飲與食品烘焙", "零售與生活百貨",
+        "廣告行銷與印刷", "汽車與交通物流", "旅遊觀光與飯店", "教育培訓與文創",
+        "農林漁牧與環保", "其他專業服務"
+    ];
+
+    document.querySelectorAll('.cat-filter').forEach(sel => {
+        sel.innerHTML = '<option value="">全部 14 大行業</option>' +
+            CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+    });
+
+    // 分頁切換
+    document.getElementById('tabNearby').addEventListener('click', () => {
+        document.getElementById('tabNearby').classList.add('active');
+        document.getElementById('tabKeyword').classList.remove('active');
+        document.getElementById('nearbyControls').style.display = 'block';
+        document.getElementById('keywordControls').style.display = 'none';
+    });
+
+    document.getElementById('tabKeyword').addEventListener('click', () => {
+        document.getElementById('tabKeyword').classList.add('active');
+        document.getElementById('tabNearby').classList.remove('active');
+        document.getElementById('keywordControls').style.display = 'block';
+        document.getElementById('nearbyControls').style.display = 'none';
+    });
+
+    // 複製 LINE ID
+    window.copyLineId = (lineId) => {
+        if (!lineId) {
+            alert('該社友尚未填寫公開 LINE ID');
+            return;
+        }
+        navigator.clipboard.writeText(lineId).then(() => {
+            alert(`已複製社友 LINE ID：${lineId}\n請直接至 LINE 搜尋好友加入！`);
+        });
+    };
+
+    // 渲染結果卡片
+    function renderResults(items, showDistance = false) {
+        const container = document.getElementById('resultsContainer');
+        const countEl = document.getElementById('resultCount');
+        
+        if (!items || items.length === 0) {
+            countEl.textContent = '共找到 0 筆符合條件的社友企業';
+            container.innerHTML = '<div class="empty-state">目前沒有找到符合條件的社友企業，<br>建議放寬搜尋半徑或更換關鍵字再試試！</div>';
+            return;
+        }
+
+        countEl.textContent = `共找到 ${items.length} 家扶輪社友企業（VIP 夥伴優先推薦）`;
+        container.innerHTML = items.map(item => {
+            const distText = (showDistance && item.distance_meters != null)
+                ? `<div class="dist-badge">📍 距離約 ${item.distance_meters < 1000 ? Math.round(item.distance_meters) + ' 公尺' : (item.distance_meters / 1000).toFixed(1) + ' 公里'}</div>`
+                : '';
+            const titlesHtml = (item.core_titles && item.core_titles.length > 0)
+                ? `<div class="title-pills">${item.core_titles.map(t => `<span class="title-pill">${t}</span>`).join('')}</div>`
+                : '';
+            const kwsHtml = (item.keywords && item.keywords.length > 0)
+                ? `<div class="kw-list">${item.keywords.map(k => `<span class="kw-chip">#${k}</span>`).join('')}</div>`
+                : '';
+            const photosHtml = (item.photos && item.photos.length > 0)
+                ? `<div class="photos-strip">${item.photos.slice(0, 4).map(p => `<img src="${p}" onclick="window.open('${p}', '_blank')">`).join('')}</div>`
+                : '';
+            const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.company_address)}`;
+
+            return `
+                <div class="biz-card ${item.is_vip ? 'vip' : ''}">
+                    ${item.is_vip ? '<div class="vip-badge">👑 VIP 推薦</div>' : ''}
+                    ${distText}
+                    <div class="comp-name">${item.company_name}</div>
+                    <div class="cat-tag">🏷️ ${item.category} ｜ 📍 ${item.company_address}</div>
+                    
+                    <div class="member-box">
+                        <div class="member-name">${item.name} ${item.english_name ? `(${item.english_name})` : ''}</div>
+                        <div class="club-info">${item.district} 地區 ｜ ${item.club_name}</div>
+                        ${titlesHtml}
+                    </div>
+
+                    ${kwsHtml}
+                    ${item.notes ? `<div class="notes-text">${item.notes}</div>` : ''}
+                    ${photosHtml}
+
+                    <div class="action-bar">
+                        <a href="tel:${item.phone}" class="act-btn call">📞 撥打電話</a>
+                        <a href="${mapUrl}" target="_blank" class="act-btn map">🗺️ 地圖導航</a>
+                        <button type="button" class="act-btn line" onclick="copyLineId('${item.line_id_text || ''}')">💬 加 LINE</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // 執行附近 GPS 定位搜尋
+    document.getElementById('btnNearbySearch').addEventListener('click', () => {
+        const btn = document.getElementById('btnNearbySearch');
+        if (!navigator.geolocation) {
+            alert('您的瀏覽器不支援 GPS 定位功能');
+            return;
+        }
+        btn.disabled = true;
+        btn.textContent = '正在取得 GPS 定位...';
+
+        navigator.geolocation.getCurrentPosition(async (pos) => {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            const radius = parseInt(document.getElementById('radiusSelect').value);
+            const cat = document.getElementById('nearbyCatSelect').value || null;
+
+            const { data, error } = await db.rpc('search_nearby_rotarians', {
+                user_lat: lat,
+                user_lng: lng,
+                radius_meters: radius,
+                filter_category: cat
+            });
+
+            if (error) {
+                alert('搜尋發生錯誤：' + error.message);
+            } else {
+                renderResults(data, true);
+            }
+            btn.disabled = false;
+            btn.textContent = '取得目前位置並搜尋';
+        }, (err) => {
+            alert('無法取得定位，請確認手機已允許 LINE 存取位置資訊（錯誤代碼：' + err.code + '）');
+            btn.disabled = false;
+            btn.textContent = '取得目前位置並搜尋';
+        }, { enableHighAccuracy: true, timeout: 10000 });
+    });
+
+    // 執行關鍵字與條件搜尋
+    document.getElementById('btnKwSearch').addEventListener('click', async () => {
+        const btn = document.getElementById('btnKwSearch');
+        btn.disabled = true;
+        btn.textContent = '搜尋中...';
+
+        const kw = document.getElementById('kwSearchInput').value.trim().toLowerCase();
+        const city = document.getElementById('cityFilter').value;
+        const cat = document.getElementById('kwCatSelect').value;
+
+        let query = db.from('rotarian_companies')
+            .select(`
+                id, category, company_name, city, company_address, phone,
+                rotarians!inner (
+                    line_user_id, name, english_name, core_titles, keywords, line_id_text, notes, photos, is_vip, status,
+                    clubs ( club_name, district )
+                )
+            `)
+            .eq('rotarians.status', 'active');
+
+        if (city) query = query.eq('city', city);
+        if (cat) query = query.eq('category', cat);
+
+        const { data, error } = await query;
+        if (error) {
+            alert('查詢失敗：' + error.message);
+            btn.disabled = false;
+            btn.textContent = '立即搜尋';
+            return;
+        }
+
+        // 整理資料並過濾關鍵字，VIP 優先排序
+        let formatted = data.map(row => ({
+            company_id: row.id,
+            line_user_id: row.rotarians.line_user_id,
+            name: row.rotarians.name,
+            english_name: row.rotarians.english_name,
+            club_name: row.rotarians.clubs?.club_name || '',
+            district: row.rotarians.clubs?.district || '3510',
+            core_titles: row.rotarians.core_titles || [],
+            keywords: row.rotarians.keywords || [],
+            category: row.category,
+            company_name: row.company_name,
+            company_address: row.company_address,
+            phone: row.phone,
+            line_id_text: row.rotarians.line_id_text,
+            notes: row.rotarians.notes,
+            photos: row.rotarians.photos || [],
+            is_vip: row.rotarians.is_vip
+        }));
+
+        if (kw) {
+            formatted = formatted.filter(item =>
+                item.company_name.toLowerCase().includes(kw) ||
+                item.name.toLowerCase().includes(kw) ||
+                (item.english_name && item.english_name.toLowerCase().includes(kw)) ||
+                item.club_name.toLowerCase().includes(kw) ||
+                (item.notes && item.notes.toLowerCase().includes(kw)) ||
+                item.keywords.some(k => k.toLowerCase().includes(kw))
+            );
+        }
+
+        formatted.sort((a, b) => (b.is_vip === a.is_vip) ? 0 : b.is_vip ? 1 : -1);
+        renderResults(formatted, false);
+
+        btn.disabled = false;
+        btn.textContent = '立即搜尋';
+    });
+
+    // 初始化 LIFF
+    async function main() {
+        try {
+            await liff.init({ liffId: SEARCH_LIFF_ID });
+        } catch (err) {
+            console.warn('LIFF init warning:', err);
+        }
+    }
+    main();
+</script>
+</body>
+</html>
