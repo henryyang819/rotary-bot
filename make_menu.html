@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>產生扶輪商務通圖文選單底圖</title>
+</head>
+<body style="font-family: -apple-system, sans-serif; padding: 20px; background: #f4f6f9;">
+  <h2>⚙️ 扶輪商務通｜LINE 圖文選單底圖產生器</h2>
+  <button id="dlBtn" style="padding: 12px 24px; font-size: 16px; background: #005DAA; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">⬇️ 下載圖文選單 PNG (2500 × 843)</button>
+  <br><br>
+  <canvas id="menuCanvas" width="2500" height="843" style="width: 100%; max-width: 900px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);"></canvas>
+
+<script>
+const canvas = document.getElementById('menuCanvas');
+const ctx = canvas.getContext('2d');
+
+// 左側主區塊 (A區：搜尋扶輪企業) 0 ~ 1250
+const gradA = ctx.createLinearGradient(0, 0, 1250, 843);
+gradA.addColorStop(0, '#005DAA');
+gradA.addColorStop(1, '#003B70');
+ctx.fillStyle = gradA;
+ctx.fillRect(0, 0, 1250, 843);
+
+// 右上區塊 (B區：社友名片登錄) 1250 ~ 2500, 0 ~ 421
+ctx.fillStyle = '#0A4B88';
+ctx.fillRect(1250, 0, 1250, 421);
+
+// 右下區塊 (C區：附近商機定位) 1250 ~ 2500, 421 ~ 843
+ctx.fillStyle = '#06396B';
+ctx.fillRect(1250, 421, 1250, 422);
+
+// 扶輪金分隔線
+ctx.strokeStyle = '#F7A81B';
+ctx.lineWidth = 8;
+ctx.beginPath();
+ctx.moveTo(1250, 0); ctx.lineTo(1250, 843);
+ctx.moveTo(1250, 421.5); ctx.lineTo(2500, 421.5);
+ctx.stroke();
+
+// 繪製文字函式
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+
+// A區文字
+ctx.font = 'bold 120px sans-serif';
+ctx.fillStyle = '#F7A81B';
+ctx.fillText('🔍', 625, 290);
+ctx.font = 'bold 82px "PingFang TC", "Microsoft JhengHei", sans-serif';
+ctx.fillStyle = '#FFFFFF';
+ctx.fillText('搜尋社友企業', 625, 450);
+ctx.font = '44px "PingFang TC", "Microsoft JhengHei", sans-serif';
+ctx.fillStyle = '#D0E4F7';
+ctx.fillText('14 大行業篩選・關鍵字・VIP 推薦', 625, 555);
+
+// B區文字
+ctx.font = 'bold 68px "PingFang TC", "Microsoft JhengHei", sans-serif';
+ctx.fillStyle = '#FFFFFF';
+ctx.fillText('📝 社友名片登錄 / 修改', 1875, 175);
+ctx.font = '40px "PingFang TC", "Microsoft JhengHei", sans-serif';
+ctx.fillStyle = '#F7A81B';
+ctx.fillText('建立企業資料・設定 5 組搜尋關鍵字', 1875, 265);
+
+// C區文字
+ctx.font = 'bold 68px "PingFang TC", "Microsoft JhengHei", sans-serif';
+ctx.fillStyle = '#FFFFFF';
+ctx.fillText('📍 附近社友商機定位', 1875, 595);
+ctx.font = '40px "PingFang TC", "Microsoft JhengHei", sans-serif';
+ctx.fillStyle = '#F7A81B';
+ctx.fillText('一鍵開啟 GPS 尋找方圓 0.5～5km 夥伴', 1875, 685);
+
+document.getElementById('dlBtn').onclick = () => {
+  const link = document.createElement('a');
+  link.download = 'rotary_rich_menu.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+};
+</script>
+</body>
+</html>

@@ -557,6 +557,16 @@
                 await db.from('rotarian_companies').delete().eq('line_user_id', currentLineUserId).eq('company_order', 2);
             }
 
+            // 即時觸發 LINE 推播審核卡片給總管理員與該社助理秘書
+            fetch(`${SUPABASE_URL}/functions/v1/line-webhook`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    notify_new_registration: true,
+                    line_user_id: currentLineUserId
+                })
+            }).catch(() => {});
+            
             alert('✅ 資料儲存成功！已通知本社助理秘書進行社籍確認。');
             if (liff.isInClient()) liff.closeWindow();
         } catch (err) {
