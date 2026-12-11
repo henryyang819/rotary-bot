@@ -27,6 +27,7 @@
         .title-chip { display: inline-flex; align-items: center; padding: 7px 12px; border: 1px solid #d0d7de; border-radius: 20px; font-size: 13px; cursor: pointer; background: #f8fafc; color: #333; user-select: none; transition: all 0.15s; }
         .title-chip input { display: none; }
         .title-chip.checked { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+        .title-chip.as-chip.checked { background: #b45309; border-color: #b45309; color: #fff; }
 
         /* 5 個獨立關鍵字格子與自動比對選單 */
         .kw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -57,7 +58,7 @@
 
 <div class="header">
     <h1>⚙️ 扶輪商務通｜名片登錄</h1>
-    <p id="welcomeText">歡迎！請填寫您的社籍與企業資訊，通過本社助理秘書確認後即可與全台社友商務媒合。</p>
+    <p id="welcomeText">歡迎！請填寫您的社籍與企業資訊，通過確認後即可與全台社友商務媒合。</p>
 </div>
 
 <form id="profileForm">
@@ -100,12 +101,13 @@
         </div>
 
         <div class="form-group">
-            <label>扶輪頭銜（可複選，無則免選）</label>
+            <label>扶輪頭銜（可複選，無則免選；勾選「助理秘書」審核通過後可協助審核本社社友）</label>
             <div class="title-chips" id="titleChipsContainer">
                 <label class="title-chip"><input type="checkbox" value="現任社長 (P)">現任社長 (P)</label>
                 <label class="title-chip"><input type="checkbox" value="社長當選人 (PE)">社長當選人 (PE)</label>
                 <label class="title-chip"><input type="checkbox" value="社長提名人 (PN)">社長提名人 (PN)</label>
                 <label class="title-chip"><input type="checkbox" value="現任秘書 (S)">現任秘書 (S)</label>
+                <label class="title-chip as-chip"><input type="checkbox" value="助理秘書 (AS)">🔑 助理秘書 (AS)</label>
                 <label class="title-chip"><input type="checkbox" value="前社長 (PP)">前社長 (PP)</label>
                 <label class="title-chip"><input type="checkbox" value="地區幹部">地區幹部</label>
             </div>
@@ -458,7 +460,7 @@
         if (user.status === 'active') {
             badge.innerHTML = '<span class="status-badge status-active">✓ 已開通認證</span>';
         } else {
-            badge.innerHTML = '<span class="status-badge status-pending">⏳ 待助理秘書審核</span>';
+            badge.innerHTML = '<span class="status-badge status-pending">⏳ 待審核確認</span>';
         }
 
         const { data: comps } = await db.from('rotarian_companies').select('*').eq('line_user_id', userId).order('company_order');
@@ -557,7 +559,7 @@
                 await db.from('rotarian_companies').delete().eq('line_user_id', currentLineUserId).eq('company_order', 2);
             }
 
-            // 即時觸發 LINE 推播審核卡片給總管理員與該社助理秘書
+            // 即時推播待審核通知卡片給總管理員與該社助理秘書
             fetch(`${SUPABASE_URL}/functions/v1/line-webhook`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -566,8 +568,8 @@
                     line_user_id: currentLineUserId
                 })
             }).catch(() => {});
-            
-            alert('✅ 資料儲存成功！已通知本社助理秘書進行社籍確認。');
+
+            alert('✅ 資料儲存成功！已通知進行社籍審核確認。');
             if (liff.isInClient()) liff.closeWindow();
         } catch (err) {
             alert('儲存發生錯誤：' + err.message);
