@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>附近 1 公里扶輪社友</title>
+    <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root { --primary: #005daa; --gold: #d97706; --bg: #f4f6f9; }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { margin: 0; padding: 14px; background: var(--bg); color: #222; }
+        .top-bar { background: linear-gradient(135deg, #0099d6, #005daa); color: #fff; padding: 16px; border-radius: 14px; margin-bottom: 14px; box-shadow: 0 4px 12px rgba(0,93,170,0.18); }
+        .top-bar h1 { margin: 0 0 4px; font-size: 19px; }
+        .top-bar p { margin: 0; font-size: 13px; opacity: 0.92; }
+        .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-left: 5px solid var(--primary); }
+        .card.vip { border-left: 5px solid var(--gold); background: linear-gradient(to right, #fffbeb, #ffffff 35%); }
+        .badge-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+        .dist { color: var(--primary); background: #eef5fc; padding: 3px 8px; border-radius: 6px; }
+        .vip-tag { color: #b45309; background: #fef3c7; padding: 3px 8px; border-radius: 6px; }
+        .comp-name { font-size: 17px; font-weight: 700; color: #111; margin: 4px 0; }
+        .person { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 4px; }
+        .club { font-size: 13px; color: #555; margin-bottom: 8px; }
+        .kws { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+        .kw { font-size: 12px; color: var(--primary); background: #f0f6fc; padding: 2px 8px; border-radius: 12px; }
+        .addr { font-size: 12px; color: #666; margin-bottom: 12px; }
+        .btn-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 8px; }
+        .btn { display: flex; align-items: center; justify-content: center; padding: 10px 6px; border-radius: 8px; font-size: 13px; font-weight: 700; text-decoration: none; text-align: center; }
+        .btn-line { background: #06c755; color: #fff; }
+        .btn-tel { background: var(--primary); color: #fff; }
+        .btn-map { background: #eef2f6; color: #333; }
+        .empty-box { background: #fff; border-radius: 14px; padding: 28px 18px; text-align: center; color: #555; }
+        .btn-expand { display: inline-block; margin-top: 14px; padding: 12px 20px; background: var(--primary); color: #fff; border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="top-bar">
+    <h1>📍 方圓 1 公里扶輪社友</h1>
+    <p id="statusText">正在自動取得您的精準 GPS 位置...</p>
+</div>
+
+<div id="resultList"></div>
+
+<script>
+    const SUPABASE_URL = "https://sulnzsvfdcovuxotkmpv.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_ay0X3gBEu5WuADiDMvKWJg_WOPwBWsy";
+    const NEARBY_LIFF_ID = "2013107286-f5dPGJmC";
+    const SEARCH_LIFF_URL = "https://liff.line.me/2013107286-wFBafHId";
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    function renderCards(items) {
+        const container = document.getElementById('resultList');
+        if (!items || items.length === 0) {
+            container.innerHTML = `
+                <div class="empty-box">
+                    <div style="font-size:36px; margin-bottom:8px;">🔍</div>
+                    <div style="font-weight:700; font-size:16px; margin-bottom:6px;">方圓 1 公里內暫無已認證社友</div>
+                    <div style="font-size:13px; color:#777;">想擴大至 3～5 公里或依全台縣市／行業搜尋？</div>
+                    <a class="btn-expand" href="${SEARCH_LIFF_URL}">前往多元條件搜尋企業</a>
+                </div>`;
+            return;
+        }
+
+        container.innerHTML = items.map(item => {
+            const dist = Math.round(item.distance_meters);
+            const titles = (item.core_titles && item.core_titles.length > 0) ? `｜${item.core_titles.join('、')}` : '';
+            const kwsHtml = (item.keywords && item.keywords.length > 0)
+                ? `<div class="kws">${item.keywords.map(k => `<span class="kw">#${k}</span>`).join('')}</div>`
+                : '';
+            const cleanLine = (item.line_id_text || '').trim().replace(/^@/, '');
+            const lineBtn = cleanLine
+                ? `<a class="btn btn-line" href="https://line.me/ti/p/~${encodeURIComponent(cleanLine)}">💬 加 LINE</a>`
+                : '';
+            const telBtn = item.phone
+                ? `<a class="btn btn-tel" href="tel:${item.phone.replace(/[^0-9+]/g, '')}">📞 撥打電話</a>`
+                : '';
+            const mapBtn = `<a class="btn btn-map" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.company_address)}">🗺️ 導航</a>`;
+
+            return `
+                <div class="card ${item.is_vip ? 'vip' : ''}">
+                    <div class="badge-row">
+                        <span class="dist">📍 距離 ${dist} 公尺｜${item.category}</span>
+                        ${item.is_vip ? '<span class="vip-tag">👑 VIP 推薦</span>' : ''}
+                    </div>
+                    <div class="comp-name">${item.company_name}</div>
+                    <div class="person">${item.name} ${item.english_name ? `(${item.english_name})` : ''}</div>
+                    <div class="club">${item.club_name || ''}${titles}</div>
+                    ${kwsHtml}
+                    <div class="addr">地址：${item.company_address}</div>
+                    <div class="btn-row">${lineBtn}${telBtn}${mapBtn}</div>
+                </div>`;
+        }).join('');
+    }
+
+    async function run() {
+        let userId = "";
+        try {
+            await liff.init({ liffId: NEARBY_LIFF_ID });
+            if (liff.isLoggedIn()) {
+                const profile = await liff.getProfile();
+                userId = profile.userId;
+            }
+        } catch (e) { console.warn(e); }
+
+        if (!navigator.geolocation) {
+            document.getElementById('statusText').textContent = "您的裝置不支援自動定位";
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(async (pos) => {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            document.getElementById('statusText').textContent = "已取得精準位置，為您列出 1 公里內社友（VIP 置頂）";
+
+            // 同步更新資料庫位置快取，讓使用者回聊天室打關鍵字時也免再按定位
+            if (userId) {
+                db.from('rotarians').update({
+                    last_lat: lat,
+                    last_lng: lng,
+                    last_loc_at: new Date().toISOString()
+                }).eq('line_user_id', userId).then(() => {});
+            }
+
+            const { data, error } = await db.rpc('search_nearby_1km_keyword', {
+                user_lat: lat,
+                user_lng: lng,
+                kw: null
+            });
+
+            if (error) {
+                document.getElementById('statusText').textContent = "查詢發生錯誤：" + error.message;
+            } else {
+                renderCards(data);
+            }
+        }, (err) => {
+            document.getElementById('statusText').textContent = "無法取得定位權限，請確認手機已允許 LINE 存取位置資訊。";
+        }, { enableHighAccuracy: true, timeout: 10000 });
+    }
+    run();
+</script>
+</body>
+</html>
