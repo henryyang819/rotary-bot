@@ -98,10 +98,12 @@
         let userId = "";
         try {
             await liff.init({ liffId: NEARBY_LIFF_ID });
-            if (liff.isLoggedIn()) {
-                const profile = await liff.getProfile();
-                userId = profile.userId;
+            if (!liff.isLoggedIn()) {
+                liff.login();
+                return;
             }
+            const profile = await liff.getProfile();
+            userId = profile.userId;
         } catch (e) { console.warn(e); }
 
         if (!navigator.geolocation) {
@@ -112,15 +114,16 @@
         navigator.geolocation.getCurrentPosition(async (pos) => {
             const lat = pos.coords.latitude;
             const lng = pos.coords.longitude;
-            document.getElementById('statusText').textContent = "已取得精準位置，為您列出 1 公里內社友（VIP 置頂）";
+            document.getElementById('statusText').textContent = "已取得精準位置，正在傳送結果卡片至您的聊天室...";
 
             // 同步更新資料庫位置快取，讓使用者回聊天室打關鍵字時也免再按定位
             if (userId) {
-                db.from('rotarians').update({
+                await db.from('rotarians').upsert({
+                    line_user_id: userId,
                     last_lat: lat,
                     last_lng: lng,
                     last_loc_at: new Date().toISOString()
-                }).eq('line_user_id', userId).then(() => {});
+                }, { onConflict: 'line_user_id' });
             }
 
             const { data, error } = await db.rpc('search_nearby_1km_keyword', {
@@ -131,9 +134,32 @@
 
             if (error) {
                 document.getElementById('statusText').textContent = "查詢發生錯誤：" + error.message;
-            } else {
-                renderCards(data);
+                return;
             }
+
+            // 將查詢結果推播卡片進 LINE 對話框
+            if (userId && data && data.length > 0) {
+                try {
+                    await fetch(`${SUPABASE_URL}/functions/v1/line-webhook`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            push_search_results: true,
+                            line_user_id: userId,
+                            search_title: '附近 1 公里扶輪社友',
+                            items: data
+                        })
+                    });
+                    // 推播成功且在 LINE 內開啟時，自動關閉視窗讓使用者直接在對話框左右滑動卡片！
+                    if (liff.isInClient()) {
+                        liff.closeWindow();
+                        return;
+                    }
+                } catch (e) { console.warn(e); }
+            }
+
+            document.getElementById('statusText').textContent = "已為您列出方圓 1 公里內社友（VIP 置頂）";
+            renderCards(data);
         }, (err) => {
             document.getElementById('statusText').textContent = "無法取得定位權限，請確認手機已允許 LINE 存取位置資訊。";
         }, { enableHighAccuracy: true, timeout: 10000 });
