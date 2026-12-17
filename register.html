@@ -3,19 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>社友名片登錄｜國際扶輪3510地區</title>
+  <title>社友名片登錄</title>
   <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
     :root {
       --primary: #1d4ed8;
-      --primary-dark: #1e40af;
       --bg: #f1f5f9;
       --card: #ffffff;
       --text: #0f172a;
       --muted: #64748b;
       --border: #cbd5e1;
       --danger: #dc2626;
-      --warn: #d97706;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -72,7 +70,7 @@
     }
     .field { margin-bottom: 14px; }
     .field:last-child { margin-bottom: 0; }
-    label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 5px; }
+    label.field-label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; }
     .hint { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
     input[type="text"], input[type="number"], input[type="tel"], select, textarea {
       width: 100%;
@@ -84,6 +82,24 @@
     }
     textarea { min-height: 76px; resize: vertical; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .kw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .title-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .title-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .title-chip input { width: 16px; height: 16px; margin: 0; }
     .checkbox-box {
       display: flex;
       align-items: flex-start;
@@ -122,6 +138,19 @@
       color: #fff;
       font-size: 12px;
       line-height: 1;
+      cursor: pointer;
+    }
+    .upload-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      padding: 11px;
+      border: 1.5px dashed var(--primary);
+      border-radius: 10px;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.92rem;
+      background: #eff6ff;
       cursor: pointer;
     }
     .btn {
@@ -173,7 +202,7 @@
   <div class="container">
     <div class="header">
       <h1>社友名片登錄</h1>
-      <p>目前率先開放國際扶輪 3510 地區社友搶先體驗</p>
+      <p>建立您的專屬扶輪商務名片</p>
     </div>
 
     <div id="statusBanner" class="status-banner"></div>
@@ -182,44 +211,67 @@
       <!-- 基本資料 -->
       <div class="card">
         <h2 class="card-title">基本資料</h2>
-        <div class="field">
-          <label for="club_id">所屬扶輪社（3510 地區） *</label>
-          <select id="club_id" required>
-            <option value="">載入分社名單中...</option>
-          </select>
+        <div class="row">
+          <div class="field">
+            <label class="field-label" for="district">所屬地區 *</label>
+            <select id="district" required>
+              <option value="3510" selected>3510 地區</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="club_id">所屬扶輪社 *</label>
+            <select id="club_id" required>
+              <option value="">載入分社名單中...</option>
+            </select>
+          </div>
         </div>
         <div class="row">
           <div class="field">
-            <label for="name">中文姓名 *</label>
+            <label class="field-label" for="name">中文姓名 *</label>
             <input type="text" id="name" required placeholder="例如：王小明" />
           </div>
           <div class="field">
-            <label for="english_name">英文名 / 社友名</label>
+            <label class="field-label" for="english_name">英文名 / 社友名</label>
             <input type="text" id="english_name" placeholder="例如：Henry" />
           </div>
         </div>
-        <div class="row">
-          <div class="field">
-            <label for="join_year">入社年份</label>
-            <input type="number" id="join_year" placeholder="例如：2020" min="1950" max="2030" />
-          </div>
-          <div class="field">
-            <label for="core_titles">社內核心職稱</label>
-            <input type="text" id="core_titles" placeholder="逗號分隔，如：社長,秘書" />
+        <div class="field">
+          <label class="field-label" for="join_year">入社年份</label>
+          <input type="number" id="join_year" placeholder="例如：2020" min="1950" max="2030" />
+        </div>
+        <div class="field">
+          <label class="field-label">社內核心職稱（可複選）</label>
+          <div class="title-grid" id="coreTitlesGrid">
+            <label class="title-chip"><input type="checkbox" value="社長" /> 社長</label>
+            <label class="title-chip"><input type="checkbox" value="社長當選人" /> 社長當選人</label>
+            <label class="title-chip"><input type="checkbox" value="前社長" /> 前社長</label>
+            <label class="title-chip"><input type="checkbox" value="秘書" /> 秘書</label>
+            <label class="title-chip"><input type="checkbox" value="財務" /> 財務</label>
+            <label class="title-chip"><input type="checkbox" value="糾察" /> 糾察</label>
+            <label class="title-chip"><input type="checkbox" value="理事" /> 理事</label>
+            <label class="title-chip"><input type="checkbox" value="監事" /> 監事</label>
+            <label class="title-chip"><input type="checkbox" value="社員" /> 社員</label>
           </div>
         </div>
         <div class="field">
-          <label for="line_id_text">LINE 加好友連結或 LINE ID</label>
+          <label class="field-label" for="line_id_text">LINE 加好友連結或 LINE ID</label>
           <input type="text" id="line_id_text" placeholder="貼完整網址或純 LINE ID" />
           <div class="hint">可貼完整網址或只填純 LINE ID（系統將自動轉換；請確認開啟「允許利用 ID 加入好友」）。</div>
         </div>
         <div class="field">
-          <label for="keywords">業務關鍵字（最多 6 個，以逗號分隔）</label>
-          <input type="text" id="keywords" placeholder="例如：會計師,稅務規劃,企業顧問" />
+          <label class="field-label">業務關鍵字（最多 6 個）</label>
+          <div class="kw-grid">
+            <input type="text" class="kw-input" placeholder="關鍵字 1（必填推薦）" />
+            <input type="text" class="kw-input" placeholder="關鍵字 2" />
+            <input type="text" class="kw-input" placeholder="關鍵字 3（精選顯示）" />
+            <input type="text" class="kw-input" placeholder="關鍵字 4（精選顯示）" />
+            <input type="text" class="kw-input" placeholder="關鍵字 5（精選顯示）" />
+            <input type="text" class="kw-input" placeholder="關鍵字 6（精選顯示）" />
+          </div>
           <div class="hint">一般社友顯示前 2 個，★ 精選社友全數顯示 6 個。</div>
         </div>
         <div class="field">
-          <label for="notes">個人簡介 / 備註</label>
+          <label class="field-label" for="notes">個人簡介 / 備註</label>
           <textarea id="notes" placeholder="簡單介紹您的服務項目或期待的商務合作"></textarea>
         </div>
       </div>
@@ -228,38 +280,38 @@
       <div class="card">
         <h2 class="card-title">公司資訊 <span class="badge-opt">選填</span></h2>
         <div class="field">
-          <label for="company_name">公司名稱</label>
+          <label class="field-label" for="company_name">公司名稱</label>
           <input type="text" id="company_name" placeholder="若未填寫，卡片標題將統一顯示「無公司資料」" />
         </div>
         <div class="row">
           <div class="field">
-            <label for="category">產業類別</label>
+            <label class="field-label" for="category">產業類別</label>
             <input type="text" id="category" placeholder="例如：資訊服務" />
           </div>
           <div class="field">
-            <label for="city">所在縣市</label>
+            <label class="field-label" for="city">所在縣市</label>
             <input type="text" id="city" placeholder="例如：高雄市" />
           </div>
         </div>
         <div class="field">
-          <label for="phone">聯絡電話</label>
+          <label class="field-label" for="phone">聯絡電話</label>
           <input type="tel" id="phone" placeholder="例如：07-1234567" />
         </div>
         <div class="field">
-          <label for="company_address">公司地址</label>
+          <label class="field-label" for="company_address">公司地址</label>
           <input type="text" id="company_address" placeholder="供地圖導航與距離定位使用" />
         </div>
       </div>
 
-      <!-- 業務照片管理（精選最多 4 張） -->
+      <!-- 業務照片管理（從圖庫選取，最多 4 張） -->
       <div class="card">
         <h2 class="card-title">業務照片 <span class="badge-opt">最多 4 張</span></h2>
         <div id="photoGrid" class="photo-grid"></div>
-        <div class="field" style="display:flex; gap:8px;">
-          <input type="text" id="newPhotoUrl" placeholder="貼上圖片網址後按加入" style="flex:1;" />
-          <button type="button" id="addPhotoBtn" style="padding:0 14px; border:none; border-radius:8px; background:#0f172a; color:#fff; font-weight:600; cursor:pointer;">加入</button>
-        </div>
-        <div class="hint">點擊縮圖右上角「✕」可單獨刪除舊照並重新替換。</div>
+        <label class="upload-btn" for="photoFileInput">
+          📷 從手機圖庫選取照片
+        </label>
+        <input type="file" id="photoFileInput" accept="image/*" multiple style="display:none;" />
+        <div class="hint">點擊縮圖右上角「✕」可單獨刪除舊照並重新選取。系統會自動壓縮以利快速載入。</div>
       </div>
 
       <!-- 助理秘書身份 -->
@@ -295,10 +347,11 @@
 
   <script>
     const API_BASE = "https://sulnzsvfdcovuxotkmpv.supabase.co/functions/v1/line-webhook";
-    const LIFF_ID = "請填入您的_register_LIFF_ID";
+    const LIFF_ID = "2013107286-oopcB5rg";
 
     let currentUserId = "";
     let currentStatus = "";
+    let allClubs = [];
     let photos = [];
 
     function showModal(text) {
@@ -307,6 +360,17 @@
     }
     document.getElementById("msgOkBtn").addEventListener("click", () => {
       document.getElementById("msgModal").style.display = "none";
+    });
+
+    function renderClubOptions(district, selectedClubId = "") {
+      const clubSel = document.getElementById("club_id");
+      const filtered = allClubs.filter((c) => !district || String(c.district) === String(district));
+      clubSel.innerHTML = `<option value="">請選擇所屬扶輪社</option>` +
+        filtered.map((c) => `<option value="${c.id}">${c.club_name}</option>`).join("");
+      if (selectedClubId) clubSel.value = selectedClubId;
+    }
+    document.getElementById("district").addEventListener("change", (e) => {
+      renderClubOptions(e.target.value);
     });
 
     function renderPhotos() {
@@ -327,88 +391,121 @@
       });
     }
 
-    document.getElementById("addPhotoBtn").addEventListener("click", () => {
-      const input = document.getElementById("newPhotoUrl");
-      const url = input.value.trim();
-      if (!url) return;
-      if (photos.length >= 4) {
-        showModal("最多只能上傳 4 張業務照片，請先刪除舊照再新增。");
-        return;
+    function compressImage(file, maxWidth = 800, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const scale = Math.min(1, maxWidth / img.width);
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("photoFileInput").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      for (const file of files) {
+        if (photos.length >= 4) {
+          showModal("最多只能上傳 4 張業務照片，請先刪除舊照再新增。");
+          break;
+        }
+        try {
+          const dataUrl = await compressImage(file);
+          photos.push(dataUrl);
+        } catch {
+          showModal("讀取圖片失敗，請換一張圖片再試一次。");
+        }
       }
-      photos.push(url);
-      input.value = "";
+      e.target.value = "";
       renderPhotos();
     });
 
     async function init() {
-      const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.get("uid")) {
-        currentUserId = urlParams.get("uid");
-      } else {
-        await liff.init({ liffId: LIFF_ID });
-        if (!liff.isLoggedIn()) {
-          liff.login();
-          return;
-        }
-        const profile = await liff.getProfile();
-        currentUserId = profile.userId;
-      }
-
-      const res = await fetch(`${API_BASE}/api/me`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ line_user_id: currentUserId }),
-      });
-      const { rotarian, companies, clubs } = await res.json();
-
-      // 填入 3510 地區分社下拉選單
-      const clubSel = document.getElementById("club_id");
-      clubSel.innerHTML = `<option value="">請選擇所屬扶輪社</option>` +
-        (clubs || []).map((c) => `<option value="${c.id}">${c.club_name}</option>`).join("");
-
-      if (rotarian) {
-        currentStatus = rotarian.status || "";
-        const banner = document.getElementById("statusBanner");
-        if (currentStatus === "pending") {
-          banner.className = "status-banner pending";
-          banner.textContent = "⏳ 您的名片目前正在審核中，待所屬扶輪社助理秘書或系統管理者確認通過後即可啟用搜尋功能。";
-        } else if (currentStatus === "rejected") {
-          banner.className = "status-banner rejected";
-          banner.textContent = "❌ 前次申請未通過審核，請修正下方資料後重新儲存送出。";
-        } else if (currentStatus === "paused") {
-          banner.className = "status-banner paused";
-          banner.textContent = "⏸️ 您的名片目前為「暫停曝光」狀態，其他社友暫時無法搜尋到您。";
-        } else if (currentStatus === "approved") {
-          banner.className = "status-banner approved";
-          banner.textContent = "✅ 您的名片已通過審核！";
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get("uid")) {
+          currentUserId = urlParams.get("uid");
+        } else {
+          await liff.init({ liffId: LIFF_ID });
+          if (!liff.isLoggedIn()) { liff.login(); return; }
+          const profile = await liff.getProfile();
+          currentUserId = profile.userId;
         }
 
-        clubSel.value = rotarian.club_id || "";
-        document.getElementById("name").value = rotarian.name || "";
-        document.getElementById("english_name").value = rotarian.english_name || "";
-        document.getElementById("join_year").value = rotarian.join_year || "";
-        document.getElementById("core_titles").value = Array.isArray(rotarian.core_titles) ? rotarian.core_titles.join(",") : "";
-        document.getElementById("line_id_text").value = rotarian.line_id_text || "";
-        document.getElementById("keywords").value = Array.isArray(rotarian.keywords) ? rotarian.keywords.join(",") : "";
-        document.getElementById("notes").value = rotarian.notes || "";
-        document.getElementById("requested_assistant_secretary").checked =
-          rotarian.role === "assistant" || rotarian.requested_assistant_secretary === true;
+        const res = await fetch(`${API_BASE}/api/me`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ line_user_id: currentUserId }),
+        });
+        const { rotarian, companies, clubs } = await res.json();
+        allClubs = clubs || [];
+        renderClubOptions(document.getElementById("district").value, rotarian?.club_id || "");
 
-        photos = Array.isArray(rotarian.photos) ? rotarian.photos : [];
-        renderPhotos();
+        if (rotarian) {
+          currentStatus = rotarian.status || "";
+          const banner = document.getElementById("statusBanner");
+          if (currentStatus === "pending") {
+            banner.className = "status-banner pending";
+            banner.textContent = "⏳ 您的名片目前正在審核中，待所屬扶輪社助理秘書或系統管理者確認通過後即可啟用搜尋功能。";
+          } else if (currentStatus === "rejected") {
+            banner.className = "status-banner rejected";
+            banner.textContent = "❌ 前次申請未通過審核，請修正下方資料後重新儲存送出。";
+          } else if (currentStatus === "paused") {
+            banner.className = "status-banner paused";
+            banner.textContent = "⏸️ 您的名片目前為「暫停曝光」狀態，其他社友暫時無法搜尋到您。";
+          } else if (currentStatus === "approved") {
+            banner.className = "status-banner approved";
+            banner.textContent = "✅ 您的名片已通過審核！";
+          }
 
-        const firstComp = (companies || [])[0];
-        if (firstComp) {
-          document.getElementById("company_name").value = firstComp.company_name || "";
-          document.getElementById("category").value = firstComp.category || "";
-          document.getElementById("city").value = firstComp.city || "";
-          document.getElementById("phone").value = firstComp.phone || "";
-          document.getElementById("company_address").value = firstComp.company_address || "";
+          document.getElementById("name").value = rotarian.name || "";
+          document.getElementById("english_name").value = rotarian.english_name || "";
+          document.getElementById("join_year").value = rotarian.join_year || "";
+          document.getElementById("line_id_text").value = rotarian.line_id_text || "";
+          document.getElementById("notes").value = rotarian.notes || "";
+
+          const savedTitles = Array.isArray(rotarian.core_titles) ? rotarian.core_titles : [];
+          document.querySelectorAll("#coreTitlesGrid input[type='checkbox']").forEach((cb) => {
+            cb.checked = savedTitles.includes(cb.value);
+          });
+
+          const savedKws = Array.isArray(rotarian.keywords) ? rotarian.keywords : [];
+          document.querySelectorAll(".kw-input").forEach((inp, i) => {
+            inp.value = savedKws[i] || "";
+          });
+
+          document.getElementById("requested_assistant_secretary").checked =
+            rotarian.role === "assistant" || rotarian.requested_assistant_secretary === true;
+
+          photos = Array.isArray(rotarian.photos) ? rotarian.photos : [];
+          renderPhotos();
+
+          const firstComp = (companies || [])[0];
+          if (firstComp) {
+            document.getElementById("company_name").value = firstComp.company_name || "";
+            document.getElementById("category").value = firstComp.category || "";
+            document.getElementById("city").value = firstComp.city || "";
+            document.getElementById("phone").value = firstComp.phone || "";
+            document.getElementById("company_address").value = firstComp.company_address || "";
+          }
+
+          document.getElementById("selfManageCard").style.display = "block";
+          const pauseBtn = document.getElementById("togglePauseBtn");
+          pauseBtn.textContent = currentStatus === "paused" ? "▶️ 恢復曝光（重新上架）" : "⏸️ 暫停曝光（隱藏名片）";
         }
-
-        document.getElementById("selfManageCard").style.display = "block";
-        const pauseBtn = document.getElementById("togglePauseBtn");
-        pauseBtn.textContent = currentStatus === "paused" ? "▶️ 恢復曝光（重新上架）" : "⏸️ 暫停曝光（隱藏名片）";
+      } catch (err) {
+        showModal("系統初始化失敗：" + (err?.message || err));
       }
     }
 
@@ -418,16 +515,18 @@
       btn.disabled = true;
       btn.textContent = "送出中...";
 
-      const parseList = (str) => str.split(/[,，、\s]+/).map((s) => s.trim()).filter(Boolean);
+      const core_titles = Array.from(document.querySelectorAll("#coreTitlesGrid input:checked")).map((cb) => cb.value);
+      const keywords = Array.from(document.querySelectorAll(".kw-input")).map((inp) => inp.value.trim()).filter(Boolean);
+
       const payload = {
         line_user_id: currentUserId,
         club_id: Number(document.getElementById("club_id").value),
         name: document.getElementById("name").value.trim(),
         english_name: document.getElementById("english_name").value.trim(),
         join_year: document.getElementById("join_year").value ? Number(document.getElementById("join_year").value) : null,
-        core_titles: parseList(document.getElementById("core_titles").value),
+        core_titles,
         line_id_text: document.getElementById("line_id_text").value.trim(),
-        keywords: parseList(document.getElementById("keywords").value).slice(0, 6),
+        keywords,
         notes: document.getElementById("notes").value.trim(),
         photos,
         requested_assistant_secretary: document.getElementById("requested_assistant_secretary").checked,

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>附近社友｜國際扶輪3510地區</title>
+  <title>附近社友</title>
   <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
     * { box-sizing: border-box; }
@@ -46,7 +46,7 @@
 
   <script>
     const API_BASE = "https://sulnzsvfdcovuxotkmpv.supabase.co/functions/v1/line-webhook";
-    const LIFF_ID = "請填入您的_nearby_LIFF_ID";
+    const LIFF_ID = "2013107286-f5dPGJmC";
     let currentUserId = "";
 
     function requestLocation() {
@@ -65,7 +65,6 @@
         async (pos) => {
           const { latitude, longitude } = pos.coords;
           msgText.textContent = `✅ 已取得座標（${latitude.toFixed(4)}, ${longitude.toFixed(4)}），附近社友功能已準備完成！`;
-          // 後續可直接接附近座標查詢 API
         },
         () => {
           msgText.textContent = "📍 無法取得您的目前位置，請確認手機已開啟定位權限（GPS），或點擊下方【重新取得位置】再試一次。";
@@ -76,34 +75,38 @@
     }
 
     async function init() {
-      const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.get("uid")) {
-        currentUserId = urlParams.get("uid");
-      } else {
-        await liff.init({ liffId: LIFF_ID });
-        if (!liff.isLoggedIn()) { liff.login(); return; }
-        const profile = await liff.getProfile();
-        currentUserId = profile.userId;
-      }
-
-      const res = await fetch(`${API_BASE}/api/me`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ line_user_id: currentUserId }),
-      });
-      const { rotarian } = await res.json();
       const msgText = document.getElementById("msgText");
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get("uid")) {
+          currentUserId = urlParams.get("uid");
+        } else {
+          await liff.init({ liffId: LIFF_ID });
+          if (!liff.isLoggedIn()) { liff.login(); return; }
+          const profile = await liff.getProfile();
+          currentUserId = profile.userId;
+        }
 
-      if (!rotarian) {
-        msgText.textContent = "🔒 抱歉，本系統僅限已註冊並通過審核的扶輪社友使用搜尋功能。請先點擊下方選單【名片登錄】填寫基本資料！";
-        return;
-      }
-      if (rotarian.status !== "approved") {
-        msgText.textContent = "⏳ 您的社友名片資料目前正在審核中，待所屬扶輪社助理秘書或系統管理者確認通過後，即可立即啟用所有搜尋功能！";
-        return;
-      }
+        const res = await fetch(`${API_BASE}/api/me`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ line_user_id: currentUserId }),
+        });
+        const { rotarian } = await res.json();
 
-      requestLocation();
+        if (!rotarian) {
+          msgText.textContent = "🔒 抱歉，本系統僅限已註冊並通過審核的扶輪社友使用搜尋功能。請先點擊下方選單【名片登錄】填寫基本資料！";
+          return;
+        }
+        if (rotarian.status !== "approved") {
+          msgText.textContent = "⏳ 您的社友名片資料目前正在審核中，待所屬扶輪社助理秘書或系統管理者確認通過後，即可立即啟用所有搜尋功能！";
+          return;
+        }
+
+        requestLocation();
+      } catch (err) {
+        msgText.textContent = "初始化失敗：" + (err?.message || err);
+      }
     }
 
     document.getElementById("retryBtn").addEventListener("click", requestLocation);

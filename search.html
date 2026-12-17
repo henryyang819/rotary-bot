@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>多元搜尋社友｜國際扶輪3510地區</title>
+  <title>多元搜尋社友</title>
   <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
     :root {
@@ -195,7 +195,7 @@
 
   <script>
     const API_BASE = "https://sulnzsvfdcovuxotkmpv.supabase.co/functions/v1/line-webhook";
-    const LIFF_ID = "請填入您的_search_LIFF_ID";
+    const LIFF_ID = "2013107286-wFBafHId";
     let currentUserId = "";
     let viewerRole = { role: "member", club_id: null };
 
@@ -218,77 +218,81 @@
       stateBox.textContent = "搜尋中...";
       resultsDiv.innerHTML = "";
 
-      const res = await fetch(`${API_BASE}/api/search`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ line_user_id: currentUserId, keyword: kw, city, only_vip: onlyVip }),
-      });
-      const data = await res.json();
-
-      if (data.blocked) {
-        document.getElementById("searchArea").style.display = "none";
-        stateBox.textContent = data.message;
-        return;
-      }
-
-      document.getElementById("searchArea").style.display = "block";
-      viewerRole = data.viewer_role || viewerRole;
-      const list = data.results || [];
-
-      if (list.length === 0) {
-        stateBox.innerHTML = `找不到符合的社友，試試看縮短關鍵字或切換全區搜尋。<br/><br/>
-          <button type="button" id="clearBtn" class="btn-search" style="background:#64748b;">清除條件</button>`;
-        document.getElementById("clearBtn").addEventListener("click", () => {
-          document.getElementById("keyword").value = "";
-          document.getElementById("city").value = "ALL";
-          document.getElementById("onlyVip").checked = false;
-          stateBox.innerHTML = "🔍 請輸入關鍵字、姓名或社名開始搜尋社友";
+      try {
+        const res = await fetch(`${API_BASE}/api/search`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ line_user_id: currentUserId, keyword: kw, city, only_vip: onlyVip }),
         });
-        return;
+        const data = await res.json();
+
+        if (data.blocked) {
+          document.getElementById("searchArea").style.display = "none";
+          stateBox.textContent = data.message;
+          return;
+        }
+
+        document.getElementById("searchArea").style.display = "block";
+        viewerRole = data.viewer_role || viewerRole;
+        const list = data.results || [];
+
+        if (list.length === 0) {
+          stateBox.innerHTML = `找不到符合的社友，試試看縮短關鍵字或切換全區搜尋。<br/><br/>
+            <button type="button" id="clearBtn" class="btn-search" style="background:#64748b;">清除條件</button>`;
+          document.getElementById("clearBtn").addEventListener("click", () => {
+            document.getElementById("keyword").value = "";
+            document.getElementById("city").value = "ALL";
+            document.getElementById("onlyVip").checked = false;
+            stateBox.innerHTML = "🔍 請輸入關鍵字、姓名或社名開始搜尋社友";
+          });
+          return;
+        }
+
+        stateBox.style.display = "none";
+        resultsDiv.innerHTML = list.map((r) => {
+          const comp = (r.rotarian_companies || [])[0] || {};
+          const isVip = r.is_vip === true;
+          const isPaused = r.status === "paused";
+          const title = comp.company_name?.trim() ? comp.company_name.trim() : "無公司資料";
+          const kws = Array.isArray(r.keywords) ? (isVip ? r.keywords.slice(0, 6) : r.keywords.slice(0, 2)) : [];
+          const photos = Array.isArray(r.photos) && isVip ? r.photos.slice(0, 4) : [];
+          const lineUrl = normalizeLineUrl(r.line_id_text);
+          const canManage = viewerRole.role === "admin" || (viewerRole.role === "assistant" && viewerRole.club_id === r.club_id);
+
+          return `
+            <div class="member-card">
+              <div class="card-header ${isPaused ? "paused" : isVip ? "vip" : ""}">
+                <div>
+                  ${isPaused ? `<div class="card-badge">⏸️ 已停用</div>` : isVip ? `<div class="card-badge">★ 精選</div>` : ""}
+                  <div class="card-title-text">${title}</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="member-name">${r.name}${r.english_name ? ` (${r.english_name})` : ""}</div>
+                <div class="member-sub">${r.clubs?.club_name || ""}</div>
+                ${kws.length ? `<div class="keywords">${kws.map((k) => `#${k}`).join(" ")}</div>` : ""}
+                ${photos.length ? `<div class="photo-strip">${photos.map((p) => `<img src="${p}" onclick="openLightbox('${p}')" />`).join("")}</div>` : ""}
+                ${comp.company_address ? `<div class="address">地址：${comp.company_address}</div>` : ""}
+              </div>
+              <div class="card-actions">
+                ${lineUrl ? `<a class="act-btn act-line" href="${lineUrl}">💬</a>` : ""}
+                ${comp.phone ? `<a class="act-btn act-tel" href="tel:${comp.phone.replace(/[^0-9+]/g, "")}">📞</a>` : ""}
+                ${comp.company_address ? `<a class="act-btn act-map" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(comp.company_address)}" target="_blank">🗺️</a>` : ""}
+              </div>
+              ${canManage ? `
+                <div class="admin-bar">
+                  <button type="button" class="admin-btn" onclick="adminAction('${r.line_user_id}','${isPaused ? "resume" : "pause"}')">
+                    ${isPaused ? "▶️ 啟用" : "⏸️ 停用"}
+                  </button>
+                  <button type="button" class="admin-btn del" onclick="adminAction('${r.line_user_id}','delete')">🗑️ 刪除</button>
+                </div>
+              ` : ""}
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        stateBox.textContent = "搜尋發生錯誤：" + (err?.message || err);
       }
-
-      stateBox.style.display = "none";
-      resultsDiv.innerHTML = list.map((r) => {
-        const comp = (r.rotarian_companies || [])[0] || {};
-        const isVip = r.is_vip === true;
-        const isPaused = r.status === "paused";
-        const title = comp.company_name?.trim() ? comp.company_name.trim() : "無公司資料";
-        const kws = Array.isArray(r.keywords) ? (isVip ? r.keywords.slice(0, 6) : r.keywords.slice(0, 2)) : [];
-        const photos = Array.isArray(r.photos) && isVip ? r.photos.slice(0, 4) : [];
-        const lineUrl = normalizeLineUrl(r.line_id_text);
-        const canManage = viewerRole.role === "admin" || (viewerRole.role === "assistant" && viewerRole.club_id === r.club_id);
-
-        return `
-          <div class="member-card">
-            <div class="card-header ${isPaused ? "paused" : isVip ? "vip" : ""}">
-              <div>
-                ${isPaused ? `<div class="card-badge">⏸️ 已停用</div>` : isVip ? `<div class="card-badge">★ 精選</div>` : ""}
-                <div class="card-title-text">${title}</div>
-              </div>
-            </div>
-            <div class="card-body">
-              <div class="member-name">${r.name}${r.english_name ? ` (${r.english_name})` : ""}</div>
-              <div class="member-sub">${r.clubs?.club_name || "3510地區"}</div>
-              ${kws.length ? `<div class="keywords">${kws.map((k) => `#${k}`).join(" ")}</div>` : ""}
-              ${photos.length ? `<div class="photo-strip">${photos.map((p) => `<img src="${p}" onclick="openLightbox('${p}')" />`).join("")}</div>` : ""}
-              ${comp.company_address ? `<div class="address">地址：${comp.company_address}</div>` : ""}
-            </div>
-            <div class="card-actions">
-              ${lineUrl ? `<a class="act-btn act-line" href="${lineUrl}">💬</a>` : ""}
-              ${comp.phone ? `<a class="act-btn act-tel" href="tel:${comp.phone.replace(/[^0-9+]/g, "")}">📞</a>` : ""}
-              ${comp.company_address ? `<a class="act-btn act-map" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(comp.company_address)}" target="_blank">🗺️</a>` : ""}
-            </div>
-            ${canManage ? `
-              <div class="admin-bar">
-                <button type="button" class="admin-btn" onclick="adminAction('${r.line_user_id}','${isPaused ? "resume" : "pause"}')">
-                  ${isPaused ? "▶️ 啟用" : "⏸️ 停用"}
-                </button>
-                <button type="button" class="admin-btn del" onclick="adminAction('${r.line_user_id}','delete')">🗑️ 刪除</button>
-              </div>
-            ` : ""}
-          </div>
-        `;
-      }).join("");
     }
 
     function openLightbox(url) {
@@ -307,36 +311,39 @@
     }
 
     async function init() {
-      const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.get("uid")) {
-        currentUserId = urlParams.get("uid");
-      } else {
-        await liff.init({ liffId: LIFF_ID });
-        if (!liff.isLoggedIn()) { liff.login(); return; }
-        const profile = await liff.getProfile();
-        currentUserId = profile.userId;
-      }
-
-      // 先驗證權限，不預設撈取全庫名單
-      const res = await fetch(`${API_BASE}/api/me`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ line_user_id: currentUserId }),
-      });
-      const { rotarian } = await res.json();
       const stateBox = document.getElementById("stateBox");
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get("uid")) {
+          currentUserId = urlParams.get("uid");
+        } else {
+          await liff.init({ liffId: LIFF_ID });
+          if (!liff.isLoggedIn()) { liff.login(); return; }
+          const profile = await liff.getProfile();
+          currentUserId = profile.userId;
+        }
 
-      if (!rotarian) {
-        stateBox.textContent = "🔒 抱歉，本系統僅限已註冊並通過審核的扶輪社友使用搜尋功能。請先點擊下方選單【名片登錄】填寫基本資料！";
-        return;
-      }
-      if (rotarian.status !== "approved") {
-        stateBox.textContent = "⏳ 您的社友名片資料目前正在審核中，待所屬扶輪社助理秘書或系統管理者確認通過後，即可立即啟用所有搜尋功能！";
-        return;
-      }
+        const res = await fetch(`${API_BASE}/api/me`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ line_user_id: currentUserId }),
+        });
+        const { rotarian } = await res.json();
 
-      document.getElementById("searchArea").style.display = "block";
-      stateBox.textContent = "🔍 請輸入關鍵字、姓名或社名開始搜尋社友";
+        if (!rotarian) {
+          stateBox.textContent = "🔒 抱歉，本系統僅限已註冊並通過審核的扶輪社友使用搜尋功能。請先點擊下方選單【名片登錄】填寫基本資料！";
+          return;
+        }
+        if (rotarian.status !== "approved") {
+          stateBox.textContent = "⏳ 您的社友名片資料目前正在審核中，待所屬扶輪社助理秘書或系統管理者確認通過後，即可立即啟用所有搜尋功能！";
+          return;
+        }
+
+        document.getElementById("searchArea").style.display = "block";
+        stateBox.textContent = "🔍 請輸入關鍵字、姓名或社名開始搜尋社友";
+      } catch (err) {
+        stateBox.textContent = "初始化失敗：" + (err?.message || err);
+      }
     }
 
     document.getElementById("searchBtn").addEventListener("click", runSearch);
