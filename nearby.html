@@ -1,116 +1,212 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW">
+<html lang="zh-TW">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>附近社友</title>
-  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 16px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
-      background: #f1f5f9;
-      color: #0f172a;
-    }
-    .container { max-width: 560px; margin: 0 auto; }
-    .card {
-      background: #fff;
-      border-radius: 14px;
-      padding: 26px 20px;
-      text-align: center;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
-    }
-    .btn {
-      margin-top: 16px;
-      width: 100%;
-      padding: 12px;
-      border: none;
-      border-radius: 10px;
-      background: #1d4ed8;
-      color: #fff;
-      font-size: 0.98rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>附近扶輪社友</title>
+    <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <style>
+        :root { --primary: #005daa; --gold: #d97706; --bg: #f4f6f9; }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { margin: 0; padding: 14px; background: var(--bg); color: #222; }
+        .top-bar { background: linear-gradient(135deg, #0099d6, #005daa); color: #fff; padding: 16px; border-radius: 14px; margin-bottom: 14px; box-shadow: 0 4px 12px rgba(0,93,170,0.18); }
+        .top-bar h1 { margin: 0 0 4px; font-size: 19px; }
+        .top-bar p { margin: 0; font-size: 13px; opacity: 0.92; }
+        .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-left: 5px solid var(--primary); }
+        .card.vip { border-left: 5px solid var(--gold); background: linear-gradient(to right, #fffbeb, #ffffff 35%); }
+        .badge-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+        .dist { color: var(--primary); background: #eef5fc; padding: 3px 8px; border-radius: 6px; }
+        .vip-tag { color: #b45309; background: #fef3c7; padding: 3px 8px; border-radius: 6px; }
+        .comp-name { font-size: 17px; font-weight: 700; color: #111; margin: 4px 0; }
+        .person { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 4px; }
+        .club { font-size: 13px; color: #555; margin-bottom: 8px; }
+        .kws { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+        .kw { font-size: 12px; color: var(--primary); background: #f0f6fc; padding: 2px 8px; border-radius: 12px; }
+        .addr { font-size: 12px; color: #666; margin-bottom: 12px; }
+        .btn-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 8px; }
+        .btn { display: flex; align-items: center; justify-content: center; padding: 10px 6px; border-radius: 8px; font-size: 13px; font-weight: 700; text-decoration: none; text-align: center; }
+        .btn-line { background: #06c755; color: #fff; }
+        .btn-tel { background: var(--primary); color: #fff; }
+        .btn-map { background: #eef2f6; color: #333; }
+        .empty-box { background: #fff; border-radius: 14px; padding: 28px 18px; text-align: center; color: #555; line-height: 1.6; }
+        .btn-expand { display: inline-block; margin-top: 14px; padding: 12px 20px; background: var(--primary); color: #fff; border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 14px; border: none; cursor: pointer; }
+        .btn-retry { display: inline-block; margin-top: 14px; padding: 11px 20px; background: var(--primary); color: #fff; border-radius: 10px; font-weight: 700; font-size: 14px; border: none; cursor: pointer; }
+    </style>
 </head>
 <body>
-  <div class="container">
-    <div id="statusCard" class="card">
-      <div id="msgText">驗證身分中...</div>
-      <button id="retryBtn" class="btn" style="display:none;">重新取得位置</button>
-    </div>
-  </div>
 
-  <script>
+<div class="top-bar">
+    <h1>📍 方圓 1 公里扶輪社友</h1>
+    <p id="statusText">正在驗證社友身分...</p>
+</div>
+
+<div id="resultList"></div>
+
+<script>
     const API_BASE = "https://sulnzsvfdcovuxotkmpv.supabase.co/functions/v1/line-webhook";
-    const LIFF_ID = "2013107286-f5dPGJmC";
+    const NEARBY_LIFF_ID = "2013107286-f5dPGJmC";
+    const SEARCH_LIFF_URL = "https://liff.line.me/2013107286-wFBafHId";
+
     let currentUserId = "";
 
+    function normalizeLineUrl(input) {
+        if (!input) return "";
+        const val = input.trim();
+        if (!val) return "";
+        if (val.startsWith("http://") || val.startsWith("https://")) return val;
+        return `https://line.me/ti/p/~${encodeURIComponent(val.replace(/^@/, ""))}`;
+    }
+
+    function renderCards(items) {
+        const container = document.getElementById('resultList');
+        if (!items || items.length === 0) {
+            container.innerHTML = `
+                <div class="empty-box">
+                    <div style="font-size:36px; margin-bottom:8px;">🔍</div>
+                    <div style="font-weight:700; font-size:16px; margin-bottom:6px;">方圓 1 公里內暫無已認證社友</div>
+                    <div style="font-size:13px; color:#777;">想擴大至 3～5 公里或依全台縣市／行業搜尋？</div>
+                    <a class="btn-expand" href="${SEARCH_LIFF_URL}">前往多元條件搜尋企業</a>
+                </div>`;
+            return;
+        }
+
+        container.innerHTML = items.map(item => {
+            const dist = item.distance_meters != null ? Math.round(item.distance_meters) : null;
+            const distText = dist != null ? `📍 距離 ${dist} 公尺｜` : '';
+            const titles = (item.core_titles && item.core_titles.length > 0) ? `｜${item.core_titles.join('、')}` : '';
+            const kwsHtml = (item.keywords && item.keywords.length > 0)
+                ? `<div class="kws">${item.keywords.map(k => `<span class="kw">#${k}</span>`).join('')}</div>`
+                : '';
+            const compName = item.company_name?.trim() ? item.company_name.trim() : '無公司資料';
+            const lineUrl = normalizeLineUrl(item.line_id_text);
+            const lineBtn = lineUrl ? `<a class="btn btn-line" href="${lineUrl}">💬 加 LINE</a>` : '';
+            const telBtn = item.phone ? `<a class="btn btn-tel" href="tel:${item.phone.replace(/[^0-9+]/g, '')}">📞 撥打電話</a>` : '';
+            const mapBtn = item.company_address
+                ? `<a class="btn btn-map" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.company_address)}">🗺️ 導航</a>`
+                : '';
+
+            return `
+                <div class="card ${item.is_vip ? 'vip' : ''}">
+                    <div class="badge-row">
+                        <span class="dist">${distText}${item.category || '社友企業'}</span>
+                        ${item.is_vip ? '<span class="vip-tag">★ 精選</span>' : ''}
+                    </div>
+                    <div class="comp-name">${compName}</div>
+                    <div class="person">${item.name} ${item.english_name ? `(${item.english_name})` : ''}</div>
+                    <div class="club">${item.club_name || ''}${titles}</div>
+                    ${kwsHtml}
+                    ${item.company_address ? `<div class="addr">地址：${item.company_address}</div>` : ''}
+                    <div class="btn-row">${lineBtn}${telBtn}${mapBtn}</div>
+                </div>`;
+        }).join('');
+    }
+
+    function showLocationError() {
+        document.getElementById('statusText').textContent = "無法取得定位權限";
+        document.getElementById('resultList').innerHTML = `
+            <div class="empty-box">
+                <div style="font-size:34px; margin-bottom:8px;">📍</div>
+                <div>無法取得您的目前位置，請確認手機已開啟定位權限（GPS），或點擊下方【重新取得位置】再試一次。</div>
+                <button type="button" class="btn-retry" onclick="requestLocation()">重新取得位置</button>
+            </div>`;
+    }
+
     function requestLocation() {
-      const msgText = document.getElementById("msgText");
-      const retryBtn = document.getElementById("retryBtn");
-      retryBtn.style.display = "none";
-      msgText.textContent = "📍 正在取得您的目前位置...";
+        if (!navigator.geolocation) {
+            showLocationError();
+            return;
+        }
+        document.getElementById('statusText').textContent = "正在取得您的精準 GPS 位置...";
+        document.getElementById('resultList').innerHTML = '';
 
-      if (!navigator.geolocation) {
-        msgText.textContent = "📍 無法取得您的目前位置，請確認手機已開啟定位權限（GPS），或點擊下方【重新取得位置】再試一次。";
-        retryBtn.style.display = "block";
-        return;
-      }
+        navigator.geolocation.getCurrentPosition(async (pos) => {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            document.getElementById('statusText').textContent = "已取得精準位置，正在搜尋方圓 1 公里社友...";
 
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          const { latitude, longitude } = pos.coords;
-          msgText.textContent = `✅ 已取得座標（${latitude.toFixed(4)}, ${longitude.toFixed(4)}），附近社友功能已準備完成！`;
-        },
-        () => {
-          msgText.textContent = "📍 無法取得您的目前位置，請確認手機已開啟定位權限（GPS），或點擊下方【重新取得位置】再試一次。";
-          retryBtn.style.display = "block";
-        },
-        { enableHighAccuracy: true, timeout: 10000 }
-      );
+            try {
+                const res = await fetch(`${API_BASE}/api/nearby`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ line_user_id: currentUserId, lat, lng, radius_meters: 1000 })
+                });
+                const payload = await res.json();
+                if (!res.ok) throw new Error(payload.error || '查詢失敗');
+
+                const data = payload.results || [];
+                if (currentUserId && data.length > 0) {
+                    try {
+                        await fetch(API_BASE, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                push_search_results: true,
+                                line_user_id: currentUserId,
+                                search_title: '附近 1 公里扶輪社友',
+                                items: data
+                            })
+                        });
+                        if (liff.isInClient()) {
+                            liff.closeWindow();
+                            return;
+                        }
+                    } catch (e) { console.warn(e); }
+                }
+
+                document.getElementById('statusText').textContent = "已為您列出方圓 1 公里內社友（精選置頂）";
+                renderCards(data);
+            } catch (err) {
+                document.getElementById('statusText').textContent = "查詢發生錯誤";
+                document.getElementById('resultList').innerHTML = `<div class="empty-box">⚠️ ${err.message}</div>`;
+            }
+        }, () => {
+            showLocationError();
+        }, { enableHighAccuracy: true, timeout: 10000 });
     }
 
-    async function init() {
-      const msgText = document.getElementById("msgText");
-      try {
-        const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.get("uid")) {
-          currentUserId = urlParams.get("uid");
-        } else {
-          await liff.init({ liffId: LIFF_ID });
-          if (!liff.isLoggedIn()) { liff.login(); return; }
-          const profile = await liff.getProfile();
-          currentUserId = profile.userId;
-        }
+    async function run() {
+        const statusText = document.getElementById('statusText');
+        const listEl = document.getElementById('resultList');
+        try {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get("uid")) {
+                currentUserId = urlParams.get("uid");
+            } else {
+                await liff.init({ liffId: NEARBY_LIFF_ID });
+                if (!liff.isLoggedIn()) {
+                    liff.login();
+                    return;
+                }
+                const profile = await liff.getProfile();
+                currentUserId = profile.userId;
+            }
 
-        const res = await fetch(`${API_BASE}/api/me`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ line_user_id: currentUserId }),
-        });
-        const { rotarian } = await res.json();
+            const res = await fetch(`${API_BASE}/api/me`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ line_user_id: currentUserId })
+            });
+            const { rotarian } = await res.json();
 
-        if (!rotarian) {
-          msgText.textContent = "🔒 抱歉，本系統僅限已註冊並通過審核的扶輪社友使用搜尋功能。請先點擊下方選單【名片登錄】填寫基本資料！";
-          return;
-        }
-        if (rotarian.status !== "approved") {
-          msgText.textContent = "⏳ 您的社友名片資料目前正在審核中，待所屬扶輪社助理秘書或系統管理者確認通過後，即可立即啟用所有搜尋功能！";
-          return;
-        }
+            if (!rotarian) {
+                statusText.textContent = "尚未完成社友註冊";
+                listEl.innerHTML = `<div class="empty-box">🔒 抱歉，本系統僅限已註冊並通過審核的扶輪社友使用搜尋功能。請先點擊下方選單【名片登錄】填寫基本資料！</div>`;
+                return;
+            }
+            const isAllowed = rotarian.role === 'admin' || rotarian.status === 'approved' || rotarian.status === 'active';
+            if (!isAllowed) {
+                statusText.textContent = "帳號審核中";
+                listEl.innerHTML = `<div class="empty-box">⏳ 您的社友名片資料目前正在審核中，待所屬扶輪社助理秘書或系統管理者確認通過後，即可立即啟用所有搜尋功能！</div>`;
+                return;
+            }
 
-        requestLocation();
-      } catch (err) {
-        msgText.textContent = "初始化失敗：" + (err?.message || err);
-      }
+            requestLocation();
+        } catch (err) {
+            statusText.textContent = "初始化失敗";
+            listEl.innerHTML = `<div class="empty-box">⚠️ 初始化失敗：${err?.message || err}</div>`;
+        }
     }
-
-    document.getElementById("retryBtn").addEventListener("click", requestLocation);
-    init();
-  </script>
+    run();
+</script>
 </body>
 </html>
