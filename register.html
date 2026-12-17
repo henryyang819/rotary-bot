@@ -29,13 +29,11 @@
         .title-chip input { display: none; }
         .title-chip.checked { background: linear-gradient(135deg, var(--primary), #003b70); color: #fff; border-color: var(--primary); font-weight: 600; }
 
-        /* 申請成為助理秘書打勾框 */
         .as-apply-box { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; padding: 12px; background: #fffbeb; border: 1px solid #f59e0b; border-radius: 10px; cursor: pointer; }
         .as-apply-box input { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; }
         .as-apply-title { font-size: 14px; font-weight: 700; color: #92400e; }
         .as-apply-desc { font-size: 12px; color: #78350f; margin-top: 2px; line-height: 1.4; }
 
-        /* 6 個獨立關鍵字格子 */
         .kw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .kw-slot { position: relative; }
         .kw-slot input { padding-left: 26px; font-size: 14px; }
@@ -102,17 +100,17 @@
             <label>扶輪頭銜（可複選，無則免選）</label>
             <div class="title-rows" id="titleChipsContainer">
                 <div class="title-row">
-                    <label class="title-chip"><input type="checkbox" value="社長">社長</label>
-                    <label class="title-chip"><input type="checkbox" value="秘書">秘書</label>
+                    <label class="title-chip"><input type="checkbox" value="社長 (P)">社長 (P)</label>
+                    <label class="title-chip"><input type="checkbox" value="秘書 (S)">秘書 (S)</label>
                     <label class="title-chip"><input type="checkbox" value="前社長 (PP)">前社長 (PP)</label>
                 </div>
                 <div class="title-row">
                     <label class="title-chip"><input type="checkbox" value="總監 (DG)">總監 (DG)</label>
                     <label class="title-chip"><input type="checkbox" value="前總監 (PDG)">前總監 (PDG)</label>
-                    <label class="title-chip"><input type="checkbox" value="地區幹部">地區幹部</label>
                 </div>
                 <div class="title-row">
                     <label class="title-chip"><input type="checkbox" value="社長當選人 (PE)">社長當選人 (PE)</label>
+                    <label class="title-chip"><input type="checkbox" value="地區幹部">地區幹部</label>
                 </div>
             </div>
 
@@ -125,16 +123,15 @@
             </label>
         </div>
 
-        <div class="row-2">
-            <div class="form-group">
-                <label>入社年份（西元）</label>
-                <input type="number" id="join_year" placeholder="例如：2015">
-            </div>
-            <div class="form-group">
-                <label>LINE 加好友網址或純 LINE ID</label>
-                <input type="text" id="line_id_text" placeholder="請輸入 LINE ID 或網址">
-                <div class="hint">可貼完整網址或只填純 LINE ID（請確認已開啟「允許利用 ID 加入好友」）。</div>
-            </div>
+        <div class="form-group">
+            <label>入社年份（西元）</label>
+            <input type="number" id="join_year" placeholder="例如：2015">
+        </div>
+
+        <div class="form-group">
+            <label>LINE網址或LINE ID</label>
+            <input type="text" id="line_id_text" placeholder="請輸入 LINE ID 或加好友網址">
+            <div class="hint">可貼完整網址或只填純 LINE ID（請確認已開啟「允許利用 ID 加入好友」）。</div>
         </div>
 
         <!-- 6 個獨立業務關鍵字格子 -->
@@ -148,7 +145,7 @@
                 <div class="kw-slot"><input type="text" class="kw-box" id="kw_5" maxlength="10" placeholder="關鍵字 5（精選）"></div>
                 <div class="kw-slot"><input type="text" class="kw-box" id="kw_6" maxlength="10" placeholder="關鍵字 6（精選）"></div>
             </div>
-            <div class="hint">一般社友顯示前 2 個，★ 精選社友全數顯示 6 個。</div>
+            <div class="hint">一般社友顯示2個，精選社友顯示6個。</div>
         </div>
 
         <div class="form-group">
@@ -240,6 +237,13 @@
         "新竹市", "新竹縣", "苗栗縣", "台中市", "彰化縣", "南投縣", "雲林縣",
         "嘉義市", "嘉義縣", "台南市", "宜蘭縣", "花蓮縣", "澎湖縣", "金門縣", "連江縣"
     ];
+
+    function normalizeTitleForCheck(t) {
+        const s = String(t || '').trim();
+        if (s === '社長' || s === '現任社長 (P)' || s === '社長(P)') return '社長 (P)';
+        if (s === '秘書' || s === '現任秘書 (S)' || s === '秘書(S)') return '秘書 (S)';
+        return s;
+    }
 
     function initSelectOptions() {
         document.querySelectorAll('.city-select').forEach(sel => {
@@ -341,7 +345,7 @@
         document.getElementById('line_id_text').value = rotarian.line_id_text || '';
         document.getElementById('notes').value = rotarian.notes || '';
 
-        const savedTitles = Array.isArray(rotarian.core_titles) ? rotarian.core_titles : [];
+        const savedTitles = (Array.isArray(rotarian.core_titles) ? rotarian.core_titles : []).map(normalizeTitleForCheck);
         document.querySelectorAll('.title-chip input').forEach(cb => {
             if (savedTitles.includes(cb.value)) {
                 cb.checked = true;

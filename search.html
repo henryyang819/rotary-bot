@@ -27,7 +27,6 @@
         .result-meta { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; color: #444; padding: 0 2px; }
         .btn-push-chat { width: 100%; padding: 12px; background: #06c755; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 10px rgba(6,199,85,0.25); }
 
-        /* 與 LINE Flex 一致的卡片式 UI */
         .card { background: #fff; border-radius: 14px; overflow: hidden; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
         .card-header { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; padding: 14px 16px; }
         .card-header.vip { background: linear-gradient(135deg, var(--gold-1), var(--gold-2)); }
@@ -43,7 +42,6 @@
         .notes { font-size: 12px; color: #555; background: #f8fafc; padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; line-height: 1.4; }
         .addr { font-size: 12px; color: #666; margin-top: 6px; }
 
-        /* 底部三格按鈕：LINE 亮綠 / 電話 青綠 / 定位 皇家藍 */
         .card-footer { padding: 0 16px 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
         .btn { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 10px 6px; border-radius: 8px; font-size: 13px; font-weight: 700; text-decoration: none; color: #fff; }
         .btn-line { background: #06c755; }
@@ -101,7 +99,7 @@
         <span style="font-size:11px; color:#b45309;">★ 精選優先置頂</span>
     </div>
     <button type="button" class="btn-push-chat" id="pushChatBtn" onclick="pushResultsToChat()">
-        傳送結果卡片至 LINE 對話框（可隨時滑動回看）
+        傳送前12個結果至對話框
     </button>
 </div>
 
@@ -122,6 +120,13 @@
     CITIES.forEach(c => {
         document.getElementById('citySelect').innerHTML += `<option value="${c}">${c}</option>`;
     });
+
+    function formatCoreTitle(t) {
+        const s = String(t || '').trim();
+        if (s === '社長' || s === '現任社長 (P)' || s === '社長(P)') return '社長 (P)';
+        if (s === '秘書' || s === '現任秘書 (S)' || s === '秘書(S)') return '秘書 (S)';
+        return s;
+    }
 
     function switchMode(mode) {
         currentMode = mode;
@@ -184,6 +189,9 @@
             latestMatchedItems = items;
             document.getElementById('resultCountText').textContent = `共找到 ${items.length} 筆結果`;
             barEl.style.display = items.length > 0 ? 'flex' : 'none';
+            const pushBtn = document.getElementById('pushChatBtn');
+            pushBtn.disabled = false;
+            pushBtn.textContent = '傳送前12個結果至對話框';
             renderCards(items);
         } catch (err) {
             barEl.style.display = 'none';
@@ -207,7 +215,8 @@
             const isVip = item.is_vip === true;
             const compName = comp.company_name?.trim() ? comp.company_name.trim() : '無公司資料';
             const clubName = item.club_name || item.clubs?.club_name || '';
-            const titles = (item.core_titles && item.core_titles.length > 0) ? `｜${item.core_titles.join('、')}` : '';
+            const titles = Array.isArray(item.core_titles) && item.core_titles.length > 0
+                ? `｜${item.core_titles.map(formatCoreTitle).join('、')}` : '';
             const kws = Array.isArray(item.keywords) ? (isVip ? item.keywords.slice(0, 6) : item.keywords.slice(0, 2)) : [];
             const lineUrl = normalizeLineUrl(item.line_id_text);
             const distText = item.distance_meters != null
@@ -229,7 +238,7 @@
                     </div>
                     <div class="card-footer">
                         ${lineUrl ? `<a class="btn btn-line" href="${lineUrl}">LINE</a>` : '<span></span>'}
-                        ${comp.phone ? `<a class="btn btn-tel" href="tel:${comp.phone.replace(/[^0-9+]/g, '')}">撥打電話</a>` : '<span></span>'}
+                        ${comp.phone ? `<a class="btn btn-tel" href="tel:${comp.phone.replace(/[^0-9+]/g, '')}">電話</a>` : '<span></span>'}
                         ${comp.company_address ? `<a class="btn btn-map" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(comp.company_address)}" target="_blank">導航</a>` : '<span></span>'}
                     </div>
                 </div>`;
@@ -248,16 +257,16 @@
                 body: JSON.stringify({
                     push_search_results: true,
                     line_user_id: currentLineUserId,
-                    search_title: '扶輪社友搜尋結果',
-                    items: latestMatchedItems
+                    search_title: '扶輪社友搜尋結果（前12筆）',
+                    items: latestMatchedItems.slice(0, 12)
                 })
             });
             if (liff.isInClient()) liff.closeWindow();
-            else btn.textContent = '✅ 已傳送至對話框';
+            else btn.textContent = '✅ 已傳送前12個結果至對話框';
         } catch (err) {
             alert('傳送失敗：' + err.message);
             btn.disabled = false;
-            btn.textContent = '傳送結果卡片至 LINE 對話框（可隨時滑動回看）';
+            btn.textContent = '傳送前12個結果至對話框';
         }
     }
 
